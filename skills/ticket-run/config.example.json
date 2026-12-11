@@ -1,0 +1,19 @@
+{
+  "workspace_root": "~/ticket-run-workspace",
+  "repos_root": "~/code",
+  "integration_branch": "develop",
+  "pr_targets": {
+    "_default": ["develop", "main"],
+    "example-service": ["develop", "staging", "main"]
+  },
+  "protected_branches": ["main", "staging", "develop"],
+  "commit_subject": "[{KEY}] <imperative summary>",
+  "commit_trailer": "",
+  "issue_tracker": "jira (via the Atlassian plugin), github, linear, or none",
+  "start_command": "",
+  "standards_file": "~/.claude/ticket-run/STANDARDS.md",
+  "impact_tool": "",
+  "ste_checker": "",
+  "writer_model": "sonnet",
+  "verifier_model": "opus"
+}

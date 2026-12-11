@@ -1,0 +1,7 @@
+{
+  "name": "ticket-run",
+  "owner": { "name": "Durvesh Panchbhai" },
+  "plugins": [
+    { "name": "ticket-run", "source": "./", "description": "Run one ticket end to end: TDD plan, plan review, writer/verifier loop, draft PRs." }
+  ]
+}

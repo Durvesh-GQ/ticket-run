@@ -1,0 +1,8 @@
+{
+  "name": "ticket-run",
+  "version": "0.1.0",
+  "description": "Run one ticket end to end with Claude Code: understand, TDD plan, zero-context plan review, approval, writer/verifier loop, tests, draft PRs. Bring your own standards.",
+  "author": { "name": "Durvesh Panchbhai" },
+  "license": "MIT",
+  "keywords": ["workflow", "tdd", "planning", "code-review", "agents"]
+}
