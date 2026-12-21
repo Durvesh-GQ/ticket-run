@@ -18,12 +18,19 @@ environment", with two human stops. It has three skills:
   0 Preflight → 1 Start (worktrees, code graph) → 1b Ticket review (asks once, only if changes)
   → 2 Understand ‖ STOP (you read the explainer, then say "go plan")
   → 3 Spec + TDD plan + zero-context plan review ‖ STOP (you approve)
-  → 4 Writer (Sonnet) ⇄ Verifier (Opus), up to 5 rounds
+  → 4 Writer (Sonnet) ⇄ Verifier (Opus, with the PR review rules), up to 5 rounds
   → 5 Tests → 5b Local Docker stack with the production schema
-  → 6 Draft PRs per repo and target branch, PR review
-  → 7 Watch CI/CD, you sync the deploy, test on the test environment
+  → 6 Draft PRs per repo and target branch, review report from Step 4, one approval for all posts
+  → 7 Watch CI/CD, you sync the deploy, test on the test environment (local cleanup at the merge)
   → 8 Clean up: worktrees, containers, loops
 ```
+
+Shortcuts:
+- `/dev-start only PROJ-123` skips the search and pick, and launches that ticket.
+- A **small bug** (only Bug tickets, at most 2, one repo) skips 1b and 5b, stops once (2 and 3
+  together), and has at most 2 write rounds.
+- Before each code-graph update, `sync_worktree.py` brings the worktree up to date with its base
+  branch (never rebases a pushed branch). `kfacts.py` gives each step only the facts it needs.
 
 All state lives in a local git folder (the "sprint storage"). `bin/sprint.py` writes it. Each step
 writes its status there, so a main session (or you) can see where each development is.

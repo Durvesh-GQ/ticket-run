@@ -1,5 +1,8 @@
 # Step 5b — Local stack test on Docker (status: testing; required before Step 6)
 
+Skip this step when `size=small_bug`, unless the plan changes a table, a migration, an API contract
+or a cross-repo flow. On a skip: `note KEY "Step 5b skipped: small bug"` and go to Step 6.
+
 The change runs on a local Docker stack, with the production schema from dbmap (K20), before any PR
 exists. Work in `$SPRINT/work/KEY/local/` (compose file, schema, seed, evidence). Use the Docker
 project name `ticket-<key in lower case>` and free host ports, because other ticket sessions run

@@ -49,6 +49,10 @@ variable that holds `python3 ...`: zsh does not split it.
 
 ## Steps
 
+0. **Fast path.** When the user names the ticket keys ("/dev-start only PROJ-123"), skip steps 1–3:
+   there is nothing to collect or pick. For each key the storage does not hold:
+   `sprint.py add KEY --title "<Jira summary>" --assignee "<owner>"`. Then `sprint.py dev-new KEY...`
+   (one development for the named keys, no `--intake`) and go to step 5.
 1. **Collect, in a Sonnet subagent.** Start ONE `Agent` call with `model: "sonnet"` and give it
    steps 1a–1c with the user's request. It returns ONLY the queue table of 1c. Do not run the Jira
    search or the import in this session.

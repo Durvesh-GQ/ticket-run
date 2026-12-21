@@ -1,5 +1,7 @@
 # Step 1b — Review the tickets (status: understanding → ticket_ready only if it asks)
 
+Skip this step when `size=small_bug` (SKILL.md "Small bug").
+
 1. Run the `ticket-review` skill for each of KEYS, through its Step 4 (read, nit-pick, research,
    correct). Do not let it ask yet. It leaves no file behind.
 2. Review the tickets as one development too: overlap (two tickets ask for the same change),

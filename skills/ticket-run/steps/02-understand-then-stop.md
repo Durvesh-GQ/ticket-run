@@ -1,6 +1,6 @@
 # Step 2 — Understand, then STOP (status: understand_ready)
 
-0. Work from the reviewed brief (Step 1b.6).
+0. Work from the reviewed brief (Step 1b.6). For a small bug (no Step 1b), work from the Jira tickets.
 
 **Knowledge base.** Every repo keeps its knowledge as an OKF bundle in `docs/knowledge/` (one
 subject per code area, not per ticket, for example `refund-report`). New knowledge goes only there,
@@ -54,7 +54,9 @@ read-only: read it if it exists, never write to it.
    - `port`: an endpoint moves from an old service to the service that replaces it (K18).
    - `cutover`: a group of endpoints switches traffic from the old service to the new one (K18).
    Also check if the touched code has tests. Save `set KEY has_tests=true|false`.
-5. `set KEY status=understand_ready`. Tell the user: "Explainer ready: <URL>. Ask me anything here.
+5. **Small bug** (`size=small_bug`): do not stop here. `note KEY "Step 2 stop merged into the plan
+   stop"`, `set KEY status=planning` and go to Step 3. Step 3g shows the explainer with the plan.
+   Otherwise: `set KEY status=understand_ready`. Tell the user: "Explainer ready: <URL>. Ask me anything here.
    Say **go plan** when you understand it." Answer questions. Write no plan and no code before the user
    says go. Then save the state and end with "State saved: run `/compact` now, then reply."
 6. When the user says go: `set KEY status=planning --by user`.

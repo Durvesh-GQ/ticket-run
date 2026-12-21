@@ -11,7 +11,10 @@ done yet, and says nothing to the user unless something changed. Stop it with `C
 loop ends. If the session dies, `sprint.py resume KEY` restarts it from the stored status.
 
 1. **Develop PR merged?** `gh pr view <develop PR> --json state,mergeCommit`. When merged:
-   `set KEY status=merged merge_sha=<sha>`. Not merged after 8 hours: stop the loop, note it, and tell
+   `set KEY status=merged merge_sha=<sha>`. Then clean up early: run Step 8 items 3 and 5 now (the
+   Docker stack and `work/KEY/local/`; the evidence is in `test_evidence`), and Step 8 items 1 and 4
+   for the develop worktree (its PR is merged). Keep the worktrees of PRs that are still open. A test
+   failure starts a new branch from `origin/develop`, so nothing removed here is needed again. Not merged after 8 hours: stop the loop, note it, and tell
    the user "say watch UAT here when you merge". (Only the develop PR deploys to the test environment,
    K1.)
 2. **CI built it?** For each changed service, read the latest builds of its CI job (job names in K15)
@@ -35,7 +38,8 @@ loop ends. If the session dies, `sprint.py resume KEY` restarts it from the stor
    user to connect the VPN and wait. Then `set KEY status=uat_testing`.
    - Prove the new code runs first (K17): a request whose answer only the new code gives, or a row only
      the new code writes. If the old code still answers, tell the user and wait.
-   - Run the Step 5b cases against the test environment: hosts in K19, DB read-back with
+   - Run the Step 5b cases (for a small bug that skipped 5b: the Step 5 cases that call an endpoint)
+     against the test environment: hosts in K19, DB read-back with
      `mysql --defaults-file=<db.test_env_defaults_file>` (K9). An endpoint that is not deployed there
      yet: note it, do not count it as a failure.
    - Use test data only. Give every row you create a `KEY-uat-` marker, and list those rows in the
@@ -49,7 +53,8 @@ loop ends. If the session dies, `sprint.py resume KEY` restarts it from the stor
      case goes to the explainer FAQ too). Commit `[<KEYS>] Record test result in knowledge` and push it
      to the feature branches whose PRs are still open. The develop PR is merged, so open one small
      docs-only draft PR to develop on `BR-knowledge-develop`. Run `okf.py pin` and the gardener sweep.
-     Draft a Jira comment with the result, show it, and post only after the user says yes (K22).
+     Draft a Jira comment with the result. If the user approved its format in Step 6 item 6, post
+     it and tell the user in one line. Otherwise show it, and post only after the user says yes (K22).
    - A failure: write the findings, `set KEY status=coding`, and fix through Step 4 → 5 → 5b on a new
      branch from `origin/develop` with new draft PRs to develop (and the twins from Step 6). Then this
      step runs again. After 2 failed rounds: `set KEY status=blocked` and tell the user.

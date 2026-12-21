@@ -20,3 +20,6 @@
    On a FAIL, `set KEY status=waiting_external --note "code graph: <error>"`, tell the user, and stop:
    no code is read without the graph.
 5. Read each repo's `CLAUDE.md` and the relevant memory notes.
+6. **Small bug?** If every ticket in KEYS is a Bug, there are at most 2 tickets, and `repos` has one
+   repo: `set KEY size=small_bug --note "small bug: skip Steps 1b and 5b"` and go to Step 2.
+   Otherwise `set KEY size=normal` and go to Step 1b.

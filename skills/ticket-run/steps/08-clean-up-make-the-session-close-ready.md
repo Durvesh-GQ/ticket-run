@@ -1,5 +1,8 @@
 # Step 8 — Clean up, make the session close-ready (status stays `uat_verified`)
 
+Step 7 item 1 already removed the Docker stack, `work/KEY/local/` and the develop worktree at the
+develop merge. Here, remove what is left and check it all again.
+
 Remove everything this ticket made that nobody needs after the session closes. Remove ONLY what this
 ticket made: other ticket sessions run stacks and worktrees at the same time. Also run this step when
 the user says "clean up" for a ticket that is `blocked` or dropped.

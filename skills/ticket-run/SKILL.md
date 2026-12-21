@@ -75,10 +75,16 @@ the preflight fails: tell the user to copy and fill in the template.
 - `STANDARDS.md`: how code is planned, written, tested and reviewed, with the user decisions (S ids).
 - `DECISIONS.md`: what you decide alone (T) and when you pause and ask the user (A).
 
-Read all three in full once at Step 1, and again after a resume or a compaction. Do not read them again
-at every step: they are already in your context. Re-read one only when its file has changed (`ls -l`;
-other sessions can write them). Before any pause, check `DECISIONS.md`: a T class is decided alone, an
-A class is asked, batched into one message. Give the full text of all three to every agent you start.
+Load only what a step needs:
+- `ENVIRONMENT.md`: at the start of each step, print only that step's facts from the table below with
+  `python3 $TR/kfacts.py <ids>` (for example `kfacts.py K1-K6`). Read another fact by id when you need
+  it. Read the whole file only to add a fact.
+- `DECISIONS.md`: read in full once at Step 1 (it decides every pause).
+- `STANDARDS.md`: read in full at Step 3 and give it to the Step 4 writer and verifier and the Step 5
+  testers. Other steps do not need it.
+Read them again after a resume or a compaction, or when a file changed (`ls -l`; other sessions can
+write them). Before any pause, check `DECISIONS.md`: a T class is decided alone, an A class is asked,
+batched into one message. Give an agent only the facts of the step it works in, by the same command.
 Cite the id when it drives a decision (for example "PR targets per K2", "took the recommended option
 per T3").
 
@@ -137,7 +143,12 @@ in the same turn, before you go on. Do not wait for the end of the ticket.
   subshell `( cd X && ... )`.
 - **Code reads go through the code graph only** (code-review-graph MCP). Before each step that reads
   code, and after every commit or pull, update the graph:
-  `build_or_update_graph_tool(repo_root=<worktree>)`. Then find and read code with the graph tools:
+  `build_or_update_graph_tool(repo_root=<worktree>)`. Just before each update, sync the worktree:
+  `python3 $TR/sync_worktree.py <worktree> --base origin/<its target branch>`. It fast-forwards, or
+  rebases local commits that are not pushed yet. It never rebases a pushed branch. Exit 0 with
+  "REBASED": run the tests again before you go on. Exit 3 (pushed or uncommitted changes): `note KEY`
+  the line and go on. Exit 2 (conflict, rebase aborted): `note KEY` it, tell the user, and go on on
+  the old base. Then find and read code with the graph tools:
   `get_minimal_context_tool` first, then `semantic_search_nodes_tool` (`include_source=True`),
   `query_graph_tool` (callers, callees, imports, tests), `get_impact_radius_tool`, `get_review_context_tool`,
   `detect_changes_tool`. Always pass `repo_root` as the worktree's absolute path. No grep, glob, `cat`
@@ -155,7 +166,8 @@ in the same turn, before you go on. Do not wait for the end of the ticket.
 - Write explainers, plans, PR bodies and Jira comments in ASD-STE100 simple English: short sentences,
   one idea each.
 - Two stops are mandatory, even when the user said to run unattended: after Understand (Step 2) and at
-  the plan (Step 3). Unattended starts only after the plan approval. The ticket review (Step 1b) runs
+  the plan (Step 3). A small bug has one stop: Step 2 and Step 3 stop together at the plan, with the
+  explainer. Unattended starts only after the plan approval. The ticket review (Step 1b) runs
   unattended and asks once, only when it proposes changes to the Jira ticket.
 - **Compact at every human stop.** You cannot run `/compact` yourself. At each stop (Step 2, Step 3,
   `waiting_external`, a FAIL in Step 0), first save the state with `set`/`note`, then end your message
@@ -167,6 +179,11 @@ in the same turn, before you go on. Do not wait for the end of the ticket.
 
 ## Steps — read one file per step
 
+**Small bug**: every ticket in KEYS is a Bug, there are at most 2 tickets, and the change is in one
+repo. Step 1 decides it and saves `set KEY size=small_bug`. A small bug skips Step 1b and Step 5b (do
+not read their files), stops once (Step 2 and 3 together), and has at most 2 write and verify rounds.
+Step 5b still runs if the plan changes a table, a migration, an API contract or a cross-repo flow.
+
 Each step lives in its own file in `$TR/steps/`. Read ONLY the file of the step you are about to run,
 and read it again after a resume or a compaction. Do not read the other step files.
 
@@ -174,12 +191,12 @@ and read it again after a resume or a compaction. Do not read the other step fil
 |---|---|---|---|
 | 0 | Prerequisite check | understanding | `steps/00-prerequisite-check.md` |
 | 1 | Start | understanding | `steps/01-start.md` |
-| 1b | Review the tickets | understanding → ticket_ready only if it asks | `steps/01b-review-the-tickets.md` |
+| 1b | Review the tickets (skip for a small bug) | understanding → ticket_ready only if it asks | `steps/01b-review-the-tickets.md` |
 | 2 | Understand, then STOP | understand_ready | `steps/02-understand-then-stop.md` |
 | 3 | Discover by type, spec, plan, then STOP | planning → plan_ready | `steps/03-discover-by-type-spec-plan-then-stop.md` |
 | 4 | Write and verify loop | coding ⇄ verifying | `steps/04-write-and-verify-loop.md` |
 | 5 | Test and verify | testing | `steps/05-test-and-verify.md` |
-| 5b | Local stack test on Docker | testing; required before Step 6 | `steps/05b-local-stack-test-on-docker.md` |
+| 5b | Local stack test on Docker (skip for a small bug) | testing; required before Step 6 | `steps/05b-local-stack-test-on-docker.md` |
 | 6 | Fan out, draft PRs, PR review | pr_draft | `steps/06-fan-out-draft-prs-review.md` |
 | 7 | Test-env deploy loop, then test | pr_draft → merged → uat_deploying → argo_sync → uat_testing → uat_verified | `steps/07-test-env-deploy-loop-then-test.md` |
 | 8 | Clean up, make the session close-ready | status stays `uat_verified` | `steps/08-clean-up-make-the-session-close-ready.md` |

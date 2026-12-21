@@ -1,6 +1,7 @@
 # Step 3 — Discover by type, spec, plan, then STOP (status: planning → plan_ready)
 
-Read `$KB/STANDARDS.md` and `$KB/ENVIRONMENT.md` before you start, and plan within them.
+Read `$KB/STANDARDS.md` in full and this step's facts (`kfacts.py`, Step 3 row of the SKILL.md table)
+before you start, and plan within them.
 
 **3a — Discover by type.** This step finds the facts. It changes no code.
    - `feature` → nothing here. Go to 3b.
@@ -70,7 +71,7 @@ Read `$KB/STANDARDS.md` and `$KB/ENVIRONMENT.md` before you start, and plan with
 
 **3d — Plan review (Elephant–Goldfish), before the user sees the plan.** You are the Elephant: you hold
    the context. The Goldfish are fresh agents with NO context. Give each one ONLY the plan file and
-   `STANDARDS.md`, `ENVIRONMENT.md` and `DECISIONS.md`, never your notes or the conversation. Run these
+   `STANDARDS.md`, `DECISIONS.md` and this step's facts, never your notes or the conversation. Run these
    in parallel with the Agent tool:
    - `egm:egm-comprehension`: can a newcomer understand every step from the plan alone?
    - `egm:egm-design`: is the design sound, and is anything missing or risky?
@@ -88,7 +89,8 @@ Read `$KB/STANDARDS.md` and `$KB/ENVIRONMENT.md` before you start, and plan with
 **3f —** Run `set KEY status=plan_ready`.
 
 **3g —** Go into plan mode: call EnterPlanMode, then ExitPlanMode with the plan text. Tell the user:
-   "Plan ready. Approve here." List every Open question first, so the user answers all of them in
+   "Plan ready. Approve here." For a small bug, give the explainer URL first: "Explainer: <URL>. Ask
+   me about the code here too." List every Open question first, so the user answers all of them in
    one go. The user approves in this window. Write no code before the approval. Save the state and
    end with "State saved: run `/compact` now, then reply."
 
