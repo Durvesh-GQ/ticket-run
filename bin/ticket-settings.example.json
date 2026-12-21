@@ -1,0 +1,22 @@
+{
+  "_comment": "Optional. Copy to <sprint_home>/ticket-settings.json. sprint.py launch passes it with --settings, so its deny list blocks dangerous commands even though ticket sessions run with --dangerously-skip-permissions. Add your own protected branches and MCP write tools.",
+  "permissions": {
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push origin main:*)",
+      "Bash(git push origin develop:*)",
+      "Bash(git push origin staging:*)",
+      "Bash(git push origin master:*)",
+      "Bash(git filter-repo:*)",
+      "Bash(bfg:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh pr ready:*)",
+      "Bash(gh pr review --approve:*)",
+      "Bash(kubectl:*)",
+      "Bash(helm:*)",
+      "Bash(aws:*)",
+      "Bash(docker system prune:*)"
+    ]
+  }
+}

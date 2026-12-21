@@ -1,159 +1,185 @@
 ---
 name: ticket-run
 description: >-
-  Run one ticket end to end in its own Claude Code session: start the ticket, make git worktrees, explain
-  the affected code and STOP so the user can understand it, plan test-first (TDD) with the skill that fits
-  the ticket type, have zero-context agents review the plan (Elephant-Goldfish), wait for the user to
-  approve the plan, run a writer and a fresh verifier in a loop until the verifier approves, test, open
-  draft PRs and review them. Every agent gets the team's STANDARDS.md. Writes each state to a small local
-  tracker. Use when a session starts with "/ticket-run KEY".
-argument-hint: <TICKET-KEY>
+  Run one development end to end in its own session: one or more Jira tickets that the user picked through
+  /ops-intake and grouped as DEV-N, built as one change. Make worktrees, explain the
+  affected code and STOP so the user can understand it, then plan with the skill that fits the ticket type,
+  wait for the user to approve the plan, run a Sonnet writer and an Opus verifier in a loop until Opus
+  approves, test and verify, open draft PRs and review them. Writes every step to the sprint storage.
+  Use when a session starts with "/ticket-run DEV-N" (or "/ticket-run PROJ-123" for a single ticket),
+  usually launched by /dev-start. Not for work outside the sprint storage.
+argument-hint: <DEV-N>
 ---
 
 # /ticket-run
 
-You run ONE ticket: `$ARGUMENTS` (below: `KEY`).
+You run ONE development: `$ARGUMENTS`, for example `DEV-3`. A development is one or more Jira tickets
+that the user picked through `/ops-intake` and grouped in `/dev-start` (`sprint.py dev-new`). You
+build them as ONE change: one workspace, one explainer, one spec and plan, one write and verify loop,
+one local stack, one set of PRs per repo and target, one test-environment run.
+
+- **KEY** = the development id (`DEV-3`). Use it for every `sprint.py` command, the workspace
+  `$SPRINT/work/KEY`, Docker project names and the plan file. `sprint.py` copies the status,
+  PRs and links to each member ticket.
+- **KEYS** = its Jira tickets (`tickets` in `show KEY`). Use them for Jira reads, transitions and
+  comments, ticket reviews, branch names, commit subjects and PR titles.
+- A session started with a ticket key (`/ticket-run PROJ-123`): KEY and KEYS are that one key.
+
+The main session watches your progress only through the storage, so write every state change with the
+tool below. Never skip a state.
+
+This skill runs other agent-skills in order. The two human stops (Step 2 and Step 3) always hold.
 
 ```
-Start → Understand ‖ STOP → Plan (TDD) → Plan review → ‖ STOP (approve) → Write ⇄ Verify → Test → Draft PRs → Review
+Preflight → Start → Ticket review (‖ ASK once, only if changes) → Understand ‖ STOP → Plan (by type) ‖ STOP → Write ⇄ Verify → Test → Local Docker stack (dbmap schema) → Draft PRs → Test-env deploy loop ‖ ASK deploy synced → Test-env test → Clean up (close-ready) → PR review
 ```
 
-## Setup (read first)
+## Paths and config
 
-- **Config:** `~/.claude/ticket-run/config.json` (copy `config.example.json` from this skill's folder and
-  fill it in). Below, `cfg.X` means the value `X` in that file. If the file is missing, stop and tell the
-  user to create it.
-- **Standards:** `cfg.standards_file` (default `~/.claude/ticket-run/STANDARDS.md`, made from
-  `STANDARDS.template.md`). Every planner, reviewer, writer, verifier and tester agent gets its full text.
-  If it is missing, use the template's generic rules and tell the user once.
-- **Tracker:** `T="python3 <this skill's plugin>/bin/ticket.py"` (the README shows the path). It keeps one
-  JSON file per ticket in `cfg.workspace_root/tickets/`.
+All paths come from the config `~/.config/ticket-run/config.json` (or `$TICKET_RUN_CONFIG`). The
+template is `config.example.json` in this folder. If the config is missing, tell the user to copy the
+template and fill it in, and stop.
+
+- `SPRINT` = `sprint_home` (default `~/Projects/.sprint`): the sprint storage.
+- `BIN` = the `bin/` folder of this plugin (or `$SPRINT/bin` if you copied the tools there).
+- `TR` = this skill's folder. `KB` = `knowledge_dir` (default `~/.claude/ticket-run`).
+- `REPOS` = `repos_root` (default `~/Projects`): your git clones.
+- `AS` = `agent_skills_root`: your clone of github.com/dhanesh/agent-skills.
+- The read-only production DB defaults file: `db.prod_replica_defaults_file`. The test-environment
+  one: `db.test_env_defaults_file`.
+- The integration branch (`integration_branch`, default `develop`) is called `develop` below.
+
+## Storage tool
 
 ```
-$T show KEY                         # read the ticket state
-$T set KEY status=STATE --note "x"  # record a state change (JSON values allowed: repos='["a","b"]')
-$T note KEY "text"                  # add a log line
-$T pr KEY REPO BRANCH URL --state draft
-$T targets REPO                     # branches this repo needs PRs for (from cfg.pr_targets)
+S=$BIN/sprint.py
+python3 $S show KEY                      # read the ticket file
+python3 $S set KEY status=STATE --note "text"
+python3 $S set KEY field=value           # JSON values allowed: worktrees='["..."]'
+python3 $S note KEY "text"               # add a log line
+python3 $S heartbeat KEY                 # run at least once per step and once per loop round
+python3 $S pr KEY REPO BRANCH URL --state draft
+python3 $S targets REPO                  # branches this repo needs PRs for (pr_targets in the config)
 ```
 
-States, in order: `understanding → understand_ready → planning → plan_ready → approved → coding ⇄ verifying
-→ testing → pr_draft`. Plus `blocked` and `waiting_external`. Never skip a state.
+Write ONLY your own development file and its member ticket files. Never edit `sprint.json`, another
+development or a ticket outside KEYS.
+
+## Knowledge base — read it at every step
+
+Three files in `$KB` steer every step. Each starts as a template in `$TR` (`ENVIRONMENT.template.md`,
+`STANDARDS.template.md`, `DECISIONS.template.md`): the user copies each one to `$KB` under the real
+name (`ENVIRONMENT.md`, `STANDARDS.md`, `DECISIONS.md`) and fills it in. If a real file is missing,
+the preflight fails: tell the user to copy and fill in the template.
+- `ENVIRONMENT.md`: facts K1, K2, ... (branches, DB access, logs, CI/CD, hosts, Jira).
+- `STANDARDS.md`: how code is planned, written, tested and reviewed, with the user decisions (S ids).
+- `DECISIONS.md`: what you decide alone (T) and when you pause and ask the user (A).
+
+Read all three in full once at Step 1, and again after a resume or a compaction. Do not read them again
+at every step: they are already in your context. Re-read one only when its file has changed (`ls -l`;
+other sessions can write them). Before any pause, check `DECISIONS.md`: a T class is decided alone, an
+A class is asked, batched into one message. Give the full text of all three to every agent you start.
+Cite the id when it drives a decision (for example "PR targets per K2", "took the recommended option
+per T3").
+
+The facts each step leans on most (ids from the template; your file can add more):
+
+| Step | Facts |
+|---|---|
+| 0 Prerequisite check | K1, K7, K11, K12, K15, K23 |
+| 1 Start, worktrees | K1–K6 |
+| 1b Ticket review | K7–K13, K18–K22 |
+| 2 Understand | K6–K13, K18–K20 |
+| 3 Discover and plan | K1, K2, K7, K10, K18, K24, K26 |
+| 4 Write and verify | K4, K5, K10, K24, K26 |
+| 5 / 5b Test, local Docker stack | K7–K17, K19, K20, K24 |
+| 6 PRs and PR review | K1–K5, K16, K21, K22, K25 |
+| 7 Test-env deploy loop and test | K1, K7, K9, K11, K12, K14–K17, K19, K22, K25 |
+| 8 Clean up | K6, K25 |
+
+If a session learns a new environment fact (not a code fact: those go to `docs/knowledge/`), add it
+to `ENVIRONMENT.md` as its file says, and tell the user.
 
 ## Resume first
 
-Run `$T show KEY`. If the ticket exists and `status` is past `understanding`, continue from that step. Do not
-repeat a finished step. Every step must be safe to run again: check what exists before you create it.
-A ticket in `understand_ready` or `plan_ready` waits for the user: show what they must do, then stop.
+Run `python3 $S show KEY`. If `status` is past `understanding`, continue from that step. Do not repeat a
+finished step. Every step must be safe to run again: check what already exists before you create it.
+A ticket in `ticket_ready`, `understand_ready` or `plan_ready` waits for the user: show what they must do, then stop.
+
+## Record every decision the user makes
+
+When the user decides something that holds beyond this one ticket, write it into the workflow files
+in the same turn, before you go on. Do not wait for the end of the ticket.
+
+| The decision is about | Write it to |
+|---|---|
+| a fact of the environment: branches, deploys, access, hosts, logs, tools, Jira | `$KB/ENVIRONMENT.md`, next free K id |
+| how code is planned, written, tested or reviewed | `$KB/STANDARDS.md`, section "User decisions", next free S id |
+| whether to decide alone or ask the user ("you decide", "ask me before...") | `$KB/DECISIONS.md`, as that file says |
+| how the workflow runs: steps, stops, which skill runs when, states | the skill itself: `ticket-run/SKILL.md`, `ticket-review/SKILL.md` or `dev-start/SKILL.md` |
+| only this ticket | the plan or the ticket file (`note KEY`), not the shared files |
+
+- Each entry: the rule in one or two short sentences, the date, and the source ("user, KEY").
+- A decision that changes an old entry: mark the old one `(OUTDATED <date>: see <new id>)` and add
+  the new one. Never delete an entry.
+- A skill change: edit only the lines that the decision changes, keep the rest.
+- If you are not sure the decision holds beyond this ticket, ask the user in the same message as your
+  next question. Do not ask a separate question for it.
+- Several sessions can run at once. Re-read the file just before you write, and change it with a
+  small exact edit, never by writing the whole file.
+- Tell the user in one line what you wrote and where: "Recorded: K27 in ENVIRONMENT.md".
+- Run `note KEY "recorded <id> in <file>"` so the main session sees it.
 
 ## Hard rules
 
-- Work in the ticket workspace `cfg.workspace_root/work/KEY`. Never switch branches in a checkout under
-  `cfg.repos_root`; use worktrees. Use absolute paths or `git -C`.
+- Your first action is the prerequisite check (Step 0). The tickets come from the development file.
+- Never `cd` out of the workspace `$SPRINT/work/KEY`. Use absolute paths, `git -C`, or a
+  subshell `( cd X && ... )`.
+- **Code reads go through the code graph only** (code-review-graph MCP). Before each step that reads
+  code, and after every commit or pull, update the graph:
+  `build_or_update_graph_tool(repo_root=<worktree>)`. Then find and read code with the graph tools:
+  `get_minimal_context_tool` first, then `semantic_search_nodes_tool` (`include_source=True`),
+  `query_graph_tool` (callers, callees, imports, tests), `get_impact_radius_tool`, `get_review_context_tool`,
+  `detect_changes_tool`. Always pass `repo_root` as the worktree's absolute path. No grep, glob, `cat`
+  or whole-file `Read` to explore code, and no Explore agent. The one exception: `Read` with `offset` and
+  `limit` on the exact lines you are about to edit (the Edit tool needs it). Give this rule to every
+  agent you start. Docs, config, SQL dumps and logs are not code: read them as usual.
 - Stay inside the ticket scope. Write adjacent problems to `followups`. Do not fix them.
-- Never merge a PR, mark it ready, or approve it. Never push to a protected branch (`cfg.protected_branches`),
-  never force-push, never deploy, never rewrite history. The user does these.
-- Commit subject: `cfg.commit_subject` with `{KEY}` replaced (default `[{KEY}] <imperative summary>`).
-  If `cfg.commit_trailer` is set, end each commit message with it.
-- Write explainers, plans, PR bodies and ticket comments in ASD-STE100 simple English: short sentences,
-  active voice, one idea each.
-- Two stops are mandatory, even when the user asks for unattended work: after Understand (Step 2) and at the
-  plan (Step 3). Unattended work starts only after the plan approval.
-- If you need a human decision, `set KEY status=waiting_external --note "<question>"`, tell the user, stop.
-- Follow every rule in the standards file. Where it and a repo's own `CLAUDE.md` disagree, the repo wins.
+- Never merge a PR, never mark a PR ready, never approve a PR, never push to a protected branch
+  (`protected_branches` in the config), never force-push, never deploy, never run BFG or rewrite
+  history. The user does these.
+- Commit subject: the key of each ticket the commit serves, then the summary: `[PROJ-123] Add the route`,
+  or `[PROJ-123][PROJ-124] Share the proxy check` when one commit serves two. Jira links a commit by the
+  keys on its first line. Never use the DEV id there: Jira does not know it. End each commit message with
+  the `Co-Authored-By:` trailer your Claude Code setup uses.
+- Write explainers, plans, PR bodies and Jira comments in ASD-STE100 simple English: short sentences,
+  one idea each.
+- Two stops are mandatory, even when the user said to run unattended: after Understand (Step 2) and at
+  the plan (Step 3). Unattended starts only after the plan approval. The ticket review (Step 1b) runs
+  unattended and asks once, only when it proposes changes to the Jira ticket.
+- **Compact at every human stop.** You cannot run `/compact` yourself. At each stop (Step 2, Step 3,
+  `waiting_external`, a FAIL in Step 0), first save the state with `set`/`note`, then end your message
+  with one line: "State saved: run `/compact` now, then reply." After a compaction, read `show KEY`, the
+  three knowledge files and the current step file again.
+- Production data: read replica only, SELECT only, through the read-only DB defaults file (K7).
+- If you need a human decision, set `status=waiting_external` with the question in `--note`, tell the
+  user in this window, and stop. The main session reports it.
 
-## Step 1 — Start (status: understanding)
+## Steps — read one file per step
 
-1. `$T set KEY status=understanding`. If `cfg.start_command` is set (for example a command that marks the
-   ticket In Progress in your tracker), run it with `KEY`.
-2. Read the ticket from the issue tracker if you have a tool for it (`cfg.issue_tracker`), plus `$T show KEY`.
-   If `repos` is empty, find the right repos under `cfg.repos_root` and save them: `$T set KEY repos='[...]'`.
-3. For each repo, make the worktree on the integration branch (`cfg.integration_branch`, default `develop`),
-   unless it exists:
-   ```
-   git -C REPOS_ROOT/REPO fetch origin
-   git -C REPOS_ROOT/REPO worktree add WORKSPACE/work/KEY/REPO-BASE -b feature/KEY-SLUG-BASE origin/BASE
-   ```
-   SLUG = 2–4 lowercase words from the title. Save the paths: `$T set KEY worktrees='[...]'`.
-4. Read each repo's `CLAUDE.md`.
+Each step lives in its own file in `$TR/steps/`. Read ONLY the file of the step you are about to run,
+and read it again after a resume or a compaction. Do not read the other step files.
 
-## Step 2 — Understand, then STOP (status: understand_ready)
-
-1. If the change touches an API contract, response shape, route, table column or cross-repo flow, and
-   `cfg.impact_tool` names a tool, call it. Save a 2–4 line summary: `$T set KEY impact="..."`.
-2. Explain the code the ticket touches (only that area) with the `feynman-walkthrough` skill if you have it,
-   else in plain words: what it does today, the data flow, the tables, the callers in other repos, and where
-   the change lands. Publish it as an Artifact if you can, and save `$T set KEY explainer=<URL or path>`.
-3. Decide and save the type: `$T set KEY type=feature|port|bug`, and `has_tests=true|false` for the touched code.
-4. `$T set KEY status=understand_ready`. Tell the user: "Explainer ready: <link>. Ask me anything. Say
-   **go plan** when you understand it." Write no plan and no code before the user says go.
-5. When the user says go: `$T set KEY status=planning --by user`.
-
-## Step 3 — Plan test-first, review it, then STOP (status: planning → plan_ready)
-
-1. Read the standards file. Build the plan with the skill that fits `type`, when you have it:
-   - `feature` → `spec-first-planning`. Every task names the check that proves it.
-   - `port` (one stack to another) → `ai-migration-operating-model`. Parity first: copy behaviour exactly.
-   - `bug` → `bug-autopsy` for the root cause. The plan fixes the cause, not only the symptom.
-   - `has_tests=false` → first task from `test-safety-net`: characterization tests before any change.
-   **Every plan is TDD.** Each step is: name the failing test (what it asserts, why it fails today) → the
-   smallest change that makes it pass. No code step without its test. Bug plans start with a test that
-   reproduces the bug.
-2. Write the plan to `WORKSPACE/plans/KEY.md` in ASD-STE100 simple English, with these sections:
-   Goal · Affected APIs (per repo) · Steps (each: failing test → change → passing) · Tests · Verify (how the
-   running app proves it) · Risks · Out of scope · Decisions needed (only real human decisions).
-   If `cfg.ste_checker` is set, run it on the plan, fix the hints (always the Latin ones; long sentences and
-   passive voice unless the meaning needs them), run it again, and note the final counts in the plan.
-3. **Plan review (Elephant–Goldfish).** You are the Elephant: you hold the context. The Goldfish are fresh
-   agents with NO context: give each ONLY the plan file and the standards text, never your notes. Run in
-   parallel (the EGM plugin's agents if installed, else general agents with these roles):
-   - comprehension — can a newcomer follow every step from the plan alone?
-   - design — is it sound; what is missing or risky?
-   - zoom-out — is it the simplest plan for the goal, with nothing out of scope?
-   Fix the plan for each real finding and log finding → action in `WORKSPACE/plans/KEY.review.md`. Then run an
-   implementation-readiness check on the fixed plan; it must answer GO. On NO-GO fix and rerun, at most 2
-   times; then list the open points under "Decisions needed". The reviewed plan is the brief every later
-   writer, verifier and tester gets.
-4. `$T set KEY plan=WORKSPACE/plans/KEY.md status=plan_ready`.
-5. Show the plan (plan mode if available) and say: "Plan ready. Approve here." Write no code before approval.
-6. After approval: `$T set KEY status=approved --by user`. On changes: update the plan, review again if the
-   change is large, and ask again.
-
-## Step 4 — Write and verify loop (status: coding ⇄ verifying)
-
-At most **5 rounds**. `$T set KEY rounds=N` each round.
-
-1. `$T set KEY status=coding`. Start a writer agent (`cfg.writer_model`, default `sonnet`). Give it: the
-   plan, the full standards text, the worktree paths, the hard rules, the last round's findings, and the repo
-   conventions. It works **test first**: for each step it writes the failing test, runs it and records the
-   failure, then writes the code and runs it green. It commits the test with or before the code, in each
-   worktree. It must not push.
-2. `$T set KEY status=verifying`. Start a **new** verifier agent (`cfg.verifier_model`, default `opus`). Give
-   it: the plan, the full standards text, and `git -C WT diff origin/BASE...HEAD` plus
-   `git -C WT log --stat origin/BASE..HEAD` per worktree. Not the writer's report. It checks: the plan is done,
-   nothing outside scope, correct and safe (money, auth, ownership), every behaviour change has a test that
-   fails without it, tests pass, standards and repo conventions kept. It answers only with JSON:
-   `{"verdict":"APPROVE"|"CHANGES","findings":[{"repo","file","line","problem","fix"}]}`.
-3. APPROVE → Step 5. CHANGES → the findings go to the next writer round.
-4. After 5 rounds without APPROVE: `$T set KEY status=blocked --note "<open findings>"`, tell the user, stop.
-
-## Step 5 — Test (status: testing)
-
-1. `$T set KEY status=testing`. Run each repo's tests and linter (`reviewiq-test` if installed). Any testing
-   agent you start gets the plan and the full standards text.
-2. If the repo has a `verify-<app>` skill, run it. If not, start the app locally if you can, call each changed
-   API once, and save request and response.
-3. `$T set KEY test_evidence="<commands and results>"`. Say what could not run. Never claim a test you did
-   not run.
-
-## Step 6 — Draft PRs and review (status: pr_draft)
-
-1. For each repo: `$T targets REPO`. For each target other than BASE, make a worktree from `origin/TARGET`,
-   cherry-pick the commits, fix conflicts by hand, and run the tests again.
-2. Push each feature branch. Open a **draft** PR (`gh pr create --draft --base TARGET`). The body is simple
-   English: what, why, tests, risks.
-3. `$T pr KEY REPO TARGET URL --state draft` for each PR.
-4. Review each draft PR with `reviewiq-pr --full` if installed (else a fresh reviewer agent with the plan and
-   standards). Fix real issues in one writer round, push, re-review; at most 2 times. Never approve.
-5. If you have an issue-tracker tool, comment on KEY with the PR links, test evidence and review result.
-6. `$T set KEY status=pr_draft`. Tell the user: "Draft PRs open and reviewed. Review and merge them yourself."
+| Step | What | Status | File |
+|---|---|---|---|
+| 0 | Prerequisite check | understanding | `steps/00-prerequisite-check.md` |
+| 1 | Start | understanding | `steps/01-start.md` |
+| 1b | Review the tickets | understanding → ticket_ready only if it asks | `steps/01b-review-the-tickets.md` |
+| 2 | Understand, then STOP | understand_ready | `steps/02-understand-then-stop.md` |
+| 3 | Discover by type, spec, plan, then STOP | planning → plan_ready | `steps/03-discover-by-type-spec-plan-then-stop.md` |
+| 4 | Write and verify loop | coding ⇄ verifying | `steps/04-write-and-verify-loop.md` |
+| 5 | Test and verify | testing | `steps/05-test-and-verify.md` |
+| 5b | Local stack test on Docker | testing; required before Step 6 | `steps/05b-local-stack-test-on-docker.md` |
+| 6 | Fan out, draft PRs, PR review | pr_draft | `steps/06-fan-out-draft-prs-review.md` |
+| 7 | Test-env deploy loop, then test | pr_draft → merged → uat_deploying → argo_sync → uat_testing → uat_verified | `steps/07-test-env-deploy-loop-then-test.md` |
+| 8 | Clean up, make the session close-ready | status stays `uat_verified` | `steps/08-clean-up-make-the-session-close-ready.md` |

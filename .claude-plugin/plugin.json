@@ -1,8 +1,8 @@
 {
   "name": "ticket-run",
-  "version": "0.1.0",
-  "description": "Run one ticket end to end with Claude Code: understand, TDD plan, zero-context plan review, approval, writer/verifier loop, tests, draft PRs. Bring your own standards.",
-  "author": { "name": "Durvesh Panchbhai" },
+  "version": "0.2.0",
+  "description": "Jira ticket workflow for Claude Code: /dev-start picks and groups tickets into a development and launches it in a new terminal tab; /ticket-run builds it end to end (ticket review, explainer, TDD spec and plan, writer/verifier loop, local Docker test, draft PRs, test-env check, clean-up) with two human stops; /ticket-review fixes a ticket before work starts.",
+  "author": { "name": "ticket-run contributors" },
   "license": "MIT",
-  "keywords": ["workflow", "tdd", "planning", "code-review", "agents"]
+  "keywords": ["workflow", "jira", "tdd", "planning", "code-review", "agents"]
 }

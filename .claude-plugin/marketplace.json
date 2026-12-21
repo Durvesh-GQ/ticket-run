@@ -1,7 +1,7 @@
 {
   "name": "ticket-run",
-  "owner": { "name": "Durvesh Panchbhai" },
+  "owner": { "name": "ticket-run contributors" },
   "plugins": [
-    { "name": "ticket-run", "source": "./", "description": "Run one ticket end to end: TDD plan, plan review, writer/verifier loop, draft PRs." }
+    { "name": "ticket-run", "source": "./", "version": "0.2.0", "description": "dev-start + ticket-run + ticket-review: pick Jira tickets, build each development end to end with two human stops, review tickets before work." }
   ]
 }

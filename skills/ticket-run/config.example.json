@@ -1,19 +1,43 @@
 {
-  "workspace_root": "~/ticket-run-workspace",
-  "repos_root": "~/code",
+  "_comment": "Copy to ~/.config/ticket-run/config.json (or point TICKET_RUN_CONFIG at your copy) and replace every placeholder.",
+
+  "sprint_home": "~/Projects/.sprint",
+  "repos_root": "~/Projects",
+  "knowledge_dir": "~/.claude/ticket-run",
+  "skills_dir": "~/.claude/skills",
+  "commands_dir": "~/.claude/commands",
+  "agent_skills_root": "~/Projects/agent-skills",
+
+  "github_org": "your-github-org",
+  "jira_browse_url": "https://YOUR-JIRA-SITE/browse/",
+
   "integration_branch": "develop",
   "pr_targets": {
     "_default": ["develop", "main"],
-    "example-service": ["develop", "staging", "main"]
+    "example-backend": ["develop", "staging", "main"]
   },
   "protected_branches": ["main", "staging", "develop"],
-  "commit_subject": "[{KEY}] <imperative summary>",
-  "commit_trailer": "",
-  "issue_tracker": "jira (via the Atlassian plugin), github, linear, or none",
-  "start_command": "",
-  "standards_file": "~/.claude/ticket-run/STANDARDS.md",
-  "impact_tool": "",
-  "ste_checker": "",
-  "writer_model": "sonnet",
-  "verifier_model": "opus"
+
+  "db": {
+    "prod_replica_defaults_file": "~/.config/ticket-run/readonly-prod.cnf",
+    "test_env_defaults_file": "~/.config/ticket-run/uat.cnf"
+  },
+
+  "dbmap": {
+    "repo": "~/Projects/dbmap",
+    "ref": "origin/main"
+  },
+
+  "preflight": {
+    "tools": ["git", "gh", "docker", "jq", "mysql", "curl", "code-review-graph"],
+    "skills": ["ticket-review", "ops-intake", "feynman-walkthrough", "knowledge-gardener",
+               "spec-first-planning", "bug-autopsy", "test-safety-net", "clean-code",
+               "mockstar-mock", "verification-skill-forge"],
+    "commands": ["reviewiq-pr", "reviewiq-recheck", "reviewiq-test"],
+    "require_commit_signing": false,
+    "min_free_gb": 10
+  },
+
+  "terminal": "auto",
+  "stale_minutes": 45
 }
