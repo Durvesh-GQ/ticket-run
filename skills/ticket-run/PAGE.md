@@ -35,7 +35,8 @@ Code together.
 
 ## The "Is the code right?" tab (Step 6)
 
-Build it from the develop worktree before you open the PRs, so the user sees it with the Step 6 ask.
+Build it after the AI review (Step 6 item 5), from the develop worktree, so the user reviews the
+code after the AI review is done. The user sees it with the Step 6 ask.
 
 1. **Old against new.** Make a temporary worktree at the base commit. Copy in the PR's new and changed
    test files (and their fixtures), and run them there. Run the same tests on the develop worktree.
@@ -56,5 +57,7 @@ Build it from the develop worktree before you open the PRs, so the user sees it 
    with its file:line, a short code excerpt, and one question for the user to check with an example.
 6. **What changed**, grouped by purpose (logic, messages, views, tests, knowledge) with line counts;
    and what did not change.
-7. **What was not tested** and **Risks**, in plain words.
-8. A last note: how the tab was made (base and head commits, the test counts).
+7. **What the AI review found**: each finding in plain words, fixed or still open, from the Step 4
+   verifier rounds and the Step 6 ReviewIQ report.
+8. **What was not tested** and **Risks**, in plain words.
+9. A last note: how the tab was made (base and head commits, the test counts).

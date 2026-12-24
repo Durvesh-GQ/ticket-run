@@ -194,7 +194,7 @@ in the same turn, before you go on. Do not wait for the end of the ticket.
 ## One page for the whole development
 
 Everything the user reads for a development is in ONE Artifact. Step 1b creates it with every tab
-(Tickets, Code, Plan, Is the code right?); Steps 2, 3 and 6 fill their tab and publish the same page
+(Tickets, Code, Plan, Is the code right?); Steps 2, 3 and 6 (after the AI review) fill their tab and publish the same page
 again. Read `PAGE.md` at the first step that writes to it, and after a compaction.
 
 ## Steps — read one file per step

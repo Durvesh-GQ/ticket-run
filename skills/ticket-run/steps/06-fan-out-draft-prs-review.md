@@ -21,9 +21,6 @@
      ```
    Run `okf.py pin`, then commit `[<KEYS>] Update knowledge: <subject>`. Run the gardener sweep again: the
    subject must be FRESH.
-0b. **Is the code right?** Fill the `#proof` tab of the development page as `PAGE.md` says (old code
-   against new code, verdict, one row per example, your 3 checks, gaps, risks). Publish the page again
-   (same file, `url=<page>`). Item 6 shows the link first.
 1. For each repo, get its branches: `python3 $S targets REPO` (K2).
 2. For each target other than develop: make a worktree from `origin/TARGET` on
    `BR-TARGET`, cherry-pick the develop commits, fix any conflicts by hand (the branches
@@ -43,6 +40,10 @@
      with `model: "sonnet"`. A CRITICAL or MEDIUM finding: one writer round (Step 4 rules), push,
      check again, at most 2 times. Never run an approve step — the user approves.
    - Save what is still open to `followups`. Post nothing yet: item 6 asks for it.
+5b. **Is the code right?** After the AI review (item 5), fill the `#proof` tab of the development page
+   as `PAGE.md` says (old code against new code, verdict, one row per example, what the AI review found,
+   your 3 checks, gaps, risks). Publish the page again (same file, `url=<page>`). The user reviews it
+   after the AI review is done. Item 6 shows the link first.
 6. **Ask once for everything.** Draft one Jira comment for each of KEYS with all PR links, what part
    of the change serves that ticket, the test evidence and the PR review result. Show in ONE message,
    with one `AskUserQuestion`, after the link "Is the code right? <page URL>#proof": the Jira comment drafts, the review comments to post on each PR, and the
