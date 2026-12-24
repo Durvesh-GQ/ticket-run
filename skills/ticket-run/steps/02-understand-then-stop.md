@@ -44,12 +44,12 @@ read-only: read it if it exists, never write to it.
      --source <each worktree>`). If a relevant subject already exists, update it and re-pin
      (`okf.py pin`). Do not make a second subject for the same area.
    - Commit the bundle on the feature branch: `[<KEYS>] Add knowledge: <subject>`.
-   - Put a link to the Step 1b ticket explainer (`ticket_explainer`) at the top. Do not repeat its
-     "What we have today" and "What the tickets ask" sections here.
+   - It goes in the **Code** tab of the development page (`PAGE.md`), not a new Artifact. Do not repeat
+     the Tickets tab. A small bug has no Step 1b: create the page here and fill its Tickets tab too.
    - Use the Step 1b examples by name (for a small bug, name them here first). No ids as headings or
      labels (SKILL.md "Write every Artifact ... for a human").
-   - Publish the explainer as an Artifact, made from the bundle, and save
-     `set KEY explainer=URL knowledge='["<repo>/docs/knowledge/<subject>"]'`.
+   - Fill the Code tab from the bundle, publish the page (same file, `url=<page>`), and save
+     `set KEY knowledge='["<repo>/docs/knowledge/<subject>"]'`.
 4. Decide the type of EACH ticket and save it on that ticket: `set <ticket> type=feature|bug|port|cutover`.
    Step 3a runs the discovery that fits each ticket's type; the spec (3b) then joins them. Also save
    the mix on the development: `set KEY types='["bug","feature"]'`.
@@ -60,7 +60,7 @@ read-only: read it if it exists, never write to it.
    Also check if the touched code has tests. Save `set KEY has_tests=true|false`.
 5. **Small bug** (`size=small_bug`): do not stop here. `note KEY "Step 2 stop merged into the plan
    stop"`, `set KEY status=planning` and go to Step 3. Step 3g shows the explainer with the plan.
-   Otherwise: `set KEY status=understand_ready`. Tell the user: "Explainer ready: <URL>. Ask me anything here.
+   Otherwise: `set KEY status=understand_ready`. Tell the user: "Explainer ready: <page URL>#code. Ask me anything here.
    Say **go plan** when you understand it." Answer questions. Write no plan and no code before the user
    says go. Then save the state and end with "State saved: run `/compact` now, then reply."
 6. When the user says go: `set KEY status=planning --by user`.

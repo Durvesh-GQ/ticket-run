@@ -21,6 +21,9 @@
      ```
    Run `okf.py pin`, then commit `[<KEYS>] Update knowledge: <subject>`. Run the gardener sweep again: the
    subject must be FRESH.
+0b. **Is the code right?** Fill the `#proof` tab of the development page as `PAGE.md` says (old code
+   against new code, verdict, one row per example, your 3 checks, gaps, risks). Publish the page again
+   (same file, `url=<page>`). Item 6 shows the link first.
 1. For each repo, get its branches: `python3 $S targets REPO` (K2).
 2. For each target other than develop: make a worktree from `origin/TARGET` on
    `BR-TARGET`, cherry-pick the develop commits, fix any conflicts by hand (the branches
@@ -42,7 +45,7 @@
    - Save what is still open to `followups`. Post nothing yet: item 6 asks for it.
 6. **Ask once for everything.** Draft one Jira comment for each of KEYS with all PR links, what part
    of the change serves that ticket, the test evidence and the PR review result. Show in ONE message,
-   with one `AskUserQuestion`: the Jira comment drafts, the review comments to post on each PR, and the
+   with one `AskUserQuestion`, after the link "Is the code right? <page URL>#proof": the Jira comment drafts, the review comments to post on each PR, and the
    format of the Step 7 result comment. After the user says yes, post the Jira comments (K22) and the
    review comments. A yes to the result comment format lets Step 7 post that comment without asking
    again, only when every case passes. Each PR title starts with all KEYS it serves, and the PR body lists

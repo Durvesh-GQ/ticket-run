@@ -5,7 +5,8 @@ Skip this step when `size=small_bug` (SKILL.md "Small bug").
 The user must know what the tickets say before you ask to change them (user rule 2026-12-24). So you
 explain first, then add the issues to the same page, then ask once.
 
-1. **Ticket explainer.** Make ONE Artifact for the development with only two sections. Plain words,
+1. **Ticket explainer.** Create the development page (read `PAGE.md`): one Artifact with every tab,
+   and fill only its **Tickets** tab now. The Tickets tab has these sections. Plain words,
    short sentences, no code names unless needed, define each business term the first time:
    - **What we have today**: how the system behaves now in the area the tickets touch: what the user
      or client system does, what they see, which service handles it, and what data it keeps. Check it in the code
@@ -15,22 +16,21 @@ explain first, then add the issues to the same page, then ask once.
    Then a short **Examples** part: name 3 to 5 concrete cases with real numbers, for example
    "Part-paid admission: fee 15,000, 7,000 paid first". Later Artifacts reuse them (SKILL.md
    "Write every Artifact ... for a human").
-   No decisions, no options, no plan, no fix ideas in this Artifact. Save
-   `set KEY ticket_explainer=URL`.
+   No decisions, no options, no plan, no fix ideas in this tab. Save the URL as `PAGE.md` says.
 2. Run the `ticket-review` skill for each of KEYS, through its Step 4 (read, nit-pick, research,
    correct). Do not let it ask yet. It leaves no file behind.
 3. Review the tickets as one development too: overlap (two tickets ask for the same change),
    conflicts (they ask for opposite things), order (one needs the other first) and gaps (the set
    misses a step to work end to end). Each is a finding.
-4. Add a third section to the SAME Artifact and publish it again (same file, same URL):
+4. Add a last section to the Tickets tab and publish the page again (same file, `url=<page>`):
    - **Issues found in the tickets**: one row per finding: the ticket, what is wrong or missing, why
      it matters, and the change you propose, told with one of the named examples. If there is none,
      write "No issues found."
 5. All verdicts `CLEAR` and no development finding: `note KEY "ticket review: CLEAR"` and go to Step 2.
    Do not ask.
 6. Otherwise run `set KEY status=ticket_ready --note "<n> ticket changes, <m> open questions"`. Send the
-   Artifact URL first ("Read this first: <URL>"), then ask ONCE for all tickets together: the
-   ticket-review "Ask once" message, kept short because the details are in the Artifact, and one
+   page URL first ("Read this first: <URL>"), then ask ONCE for all tickets together: the
+   ticket-review "Ask once" message, kept short because the details are on the page, and one
    `AskUserQuestion` call (DECISIONS "How to ask"): change the ticket or not, per finding. Then run
    ticket-review Step 6 (apply) for each ticket with the approved changes.
 7. After the user answers and the approved changes are applied:
