@@ -15,18 +15,26 @@ environment", with two human stops. It has three skills:
 /dev-start  →  you pick and group  →  DEV-N  →  preflight  →  new tab: /ticket-run DEV-N
 
 /ticket-run DEV-N:
-  0 Preflight → 1 Start (worktrees, code graph) → 1b Ticket review (asks once, only if changes)
-  → 2 Understand ‖ STOP (you read the explainer, then say "go plan")
+  0 Preflight → 1 Start (worktrees, code graph)
+  → 1b Ticket explainer (today + the ask + examples), then ticket review (asks once, only if changes)
+  → 2 Understand ‖ STOP (you read the code explainer, then say "go plan")
   → 3 Spec + TDD plan + zero-context plan review ‖ STOP (you approve)
   → 4 Writer (Sonnet) ⇄ Verifier (Opus, with the PR review rules), up to 5 rounds
   → 5 Tests → 5b Local Docker stack with the production schema
-  → 6 Draft PRs per repo and target branch, review report from Step 4, one approval for all posts
+  → 6 Draft PRs per repo and target branch, review report from Step 4,
+    then "Is the code right?" (tests on old vs new code, your 3 checks), one approval for all posts
   → 7 Watch CI/CD, you sync the deploy, test on the test environment (local cleanup at the merge)
   → 8 Clean up: worktrees, containers, loops
 ```
 
+One page per development: Steps 1b, 2, 3 and 6 fill the tabs of ONE Artifact (Tickets, Code, Plan,
+Is the code right?), written in plain words with named examples, never bare ids like R1 or Q2.
+
 Shortcuts:
 - `/dev-start only PROJ-123` skips the search and pick, and launches that ticket.
+- `/dev-start <PR link>` (or a Slack link to PRs) reviews someone else's PR in a new tab: CRITICAL or
+  HIGH findings are posted and changes requested; otherwise you get one Artifact that explains the
+  ticket and the code step by step, and the session asks you whether to approve.
 - A **small bug** (only Bug tickets, at most 2, one repo) skips 1b and 5b, stops once (2 and 3
   together), and has at most 2 write rounds.
 - Before each code-graph update, `sync_worktree.py` brings the worktree up to date with its base

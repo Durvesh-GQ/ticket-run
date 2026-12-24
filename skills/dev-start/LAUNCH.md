@@ -5,7 +5,7 @@ Read this file ONLY when you open a session tab (step 7 of SKILL.md) or the user
 ## What the START part does NOT do
 
 - show the board, find stale sessions, or record post-PR states (merged, released, done);
-- write code, review PRs, merge, deploy, or comment on Jira;
+- write code, merge, deploy, or comment on Jira; PR reviews run only in PR mode (`REVIEW.md`), in their own tab;
 - limit how many sessions run at the same time (there is no parallel limit).
 
 ## Commands

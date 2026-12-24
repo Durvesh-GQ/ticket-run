@@ -5,7 +5,9 @@ description: >-
   make one development (DEV-N) per group, move its tickets into the current sprint, run the preflight,
   and launch /ticket-run DEV-N in a fresh session (new terminal tab). Step 1 of the "start a new ticket"
   flow only. Use when the user runs "/dev-start" or asks to pick or start tickets.
-argument-hint: "[what to pick, for example: all API tickets from the Tech Debt sprint]"
+  PR mode: "/dev-start <PR link or Slack link to PRs>" launches a review session that reviews someone
+  else's PR, asks for changes on CRITICAL/HIGH findings, else explains the PR in one Artifact.
+argument-hint: "[what to pick, for example: all API tickets from the Tech Debt sprint] | <PR link> | <Slack link>"
 ---
 
 # /dev-start
@@ -48,6 +50,10 @@ In zsh, call these through a shell function (`S() { python3 "$BIN/sprint.py" "$@
 variable that holds `python3 ...`: zsh does not split it.
 
 ## Steps
+
+**PR mode first.** If the arguments are GitHub PR links, or a Slack link to a message with PR links,
+this is a review of someone else's PR, not ticket work. Read `REVIEW.md` in this folder, do its Part A,
+and stop. Skip every step below.
 
 0. **Fast path.** When the user names the ticket keys ("/dev-start only PROJ-123"), skip steps 1–3:
    there is nothing to collect or pick. For each key the storage does not hold:
