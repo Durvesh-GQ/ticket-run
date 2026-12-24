@@ -5,14 +5,14 @@ environment", with two human stops. It has three skills:
 
 | Skill | What it does |
 |---|---|
-| `/dev-start` | Finds your open Jira tickets, lets you pick and group them, makes one development (`DEV-N`) per group, and opens `/ticket-run DEV-N` in a new terminal tab. |
+| `/dev-start` | Finds your open Jira tickets, lets you pick and group them, makes one development (`DEV-N`) per group, and runs `/ticket-run DEV-N` in the same session (or a new terminal tab, if you set `"launch": "tab"`). |
 | `/ticket-run DEV-N` | Builds one development end to end in its own session. |
 | `/ticket-review PROJ-123` | Checks one ticket for gaps and errors, writes a corrected description, and asks you once before it changes Jira. `/ticket-run` calls it in its Step 1b. |
 
 ## The flow
 
 ```
-/dev-start  →  you pick and group  →  DEV-N  →  preflight  →  new tab: /ticket-run DEV-N
+/dev-start  →  you pick and group  →  DEV-N  →  preflight  →  /ticket-run DEV-N (same session, or a new tab)
 
 /ticket-run DEV-N:
   0 Preflight → 1 Start (worktrees, code graph)
@@ -32,7 +32,7 @@ Is the code right?), written in plain words with named examples, never bare ids 
 
 Shortcuts:
 - `/dev-start only PROJ-123` skips the search and pick, and launches that ticket.
-- `/dev-start <PR link>` (or a Slack link to PRs) reviews someone else's PR in a new tab: CRITICAL or
+- `/dev-start <PR link>` (or a Slack link to PRs) reviews someone else's PR (same session, or a new tab): CRITICAL or
   HIGH findings are posted and changes requested; otherwise you get one Artifact that explains the
   ticket and the code step by step, and the session asks you whether to approve.
 - A **small bug** (only Bug tickets, at most 2, one repo) skips 1b and 5b, stops once (2 and 3
@@ -49,7 +49,8 @@ writes its status there, so a main session (or you) can see where each developme
   code reads go through the code graph.
 - The Atlassian MCP (for example the official Atlassian plugin) for Jira.
 - `git`, `gh` (logged in), `python3` 3.10 or newer, `docker`, `jq`, and `mysql` if you use the DB steps.
-- A terminal that `sprint.py launch` can open a tab in: Warp, tmux, or macOS Terminal.
+- Nothing else for the default flow: everything runs in one Claude session. Only if you set
+  `"launch": "tab"`: a terminal that `sprint.py launch` can open a tab in (Warp, tmux, or macOS Terminal).
 - The [dhanesh/agent-skills](https://github.com/dhanesh/agent-skills) skills: `ops-intake`,
   `spec-first-planning`, `feynman-walkthrough`, `knowledge-gardener`, `bug-autopsy`, `test-safety-net`,
   `clean-code`, `mockstar-mock`, `verification-skill-forge`.
@@ -78,7 +79,8 @@ mkdir -p "$SPRINT_HOME/bin" && cp bin/*.py "$SPRINT_HOME/bin/"
 1. **Config.** Copy `skills/ticket-run/config.example.json` to `~/.config/ticket-run/config.json` (or
    set `TICKET_RUN_CONFIG` to another path) and replace every placeholder: storage and repo folders,
    GitHub org, Jira URL, PR target branches per repo, protected branches, the read-only DB defaults
-   files, the dbmap schema repository, and the preflight lists. The scripts print a clear message when
+   files, the dbmap schema repository, and the preflight lists. `launch` is `here` (default: everything runs in the
+   session you started) or `tab` (each development opens in a new terminal tab). The scripts print a clear message when
    the config is missing.
 2. **Sprint storage.** Run `python3 bin/sprint.py init`. Then edit `sprint.json` in the storage: sprint
    name and id, board id, Jira cloud id, and your Jira display name as `owner.name`. Run the
@@ -92,7 +94,7 @@ mkdir -p "$SPRINT_HOME/bin" && cp bin/*.py "$SPRINT_HOME/bin/"
    The sessions add new entries as you make decisions.
 4. **Optional session settings.** Copy `bin/ticket-settings.example.json` to
    `<sprint_home>/ticket-settings.json`. `launch` passes it to each ticket session as a deny list.
-5. **Warp only.** A Warp tab cannot be given a command, so add this hook to `~/.zshrc`. The first shell
+5. **Tab mode with Warp only** (`"launch": "tab"`). A Warp tab cannot be given a command, so add this hook to `~/.zshrc`. The first shell
    that opens in a workspace runs the waiting launch script:
    ```zsh
    SPRINT_HOME=${SPRINT_HOME:-$HOME/Projects/.sprint}

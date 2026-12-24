@@ -38,6 +38,7 @@
     "min_free_gb": 10
   },
 
+  "launch": "here",
   "terminal": "auto",
   "stale_minutes": 45
 }

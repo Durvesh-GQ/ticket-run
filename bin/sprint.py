@@ -472,6 +472,9 @@ def cmd_resume(a):
     if a.dry_run:
         print(cmd)
         return
+    if launch_mode(a) == "here":
+        print(f"{a.key}: run this in a terminal to reopen the session:\n{cmd}")
+        return
     where = open_terminal(a.key, ws, cmd)
     t["heartbeat"] = now()
     log(t, f"main: resumed session {sid} in {where}")
@@ -480,8 +483,17 @@ def cmd_resume(a):
     print(f"{a.key}: resumed {sid} in {where}")
 
 
+def launch_mode(a):
+    """'here' (default): the current session goes on. 'tab': open a new terminal tab (config `launch`)."""
+    if getattr(a, "tab", False):
+        return "tab"
+    if getattr(a, "here", False):
+        return "here"
+    return "tab" if (CFG.get("launch") or "here").lower() == "tab" else "here"
+
+
 def cmd_launch(a):
-    """Create the ticket workspace and open a new Claude session for it."""
+    """Create the ticket workspace and start its session: here (default) or in a new terminal tab."""
     t = ticket(a.key)
     if not is_mine(t):
         sys.exit(f"refuse: {a.key} is assigned to {t.get('assignee') or 'unknown'}, not {owner()}. "
@@ -500,7 +512,8 @@ def cmd_launch(a):
     if a.dry_run:
         print(cmd)
         return
-    where = open_terminal(a.key, ws, cmd)
+    here = launch_mode(a) == "here"
+    where = "this session" if here else open_terminal(a.key, ws, cmd)
     t["session"] = a.key
     t["workspace"] = ws
     if not a.no_prompt and not a.prompt:
@@ -509,7 +522,10 @@ def cmd_launch(a):
     log(t, f"main: launched {'empty ' if a.no_prompt else ''}session in {where}")
     save_unit(t)
     commit(f"{a.key}: launched")
-    print(f"{a.key}: launched in {where}")
+    if here:
+        print(f"{a.key}: workspace ready at {ws}. Continue in this session: run /ticket-run {a.key} now.")
+    else:
+        print(f"{a.key}: launched in {where}")
 
 
 def main():
@@ -542,12 +558,16 @@ def main():
     x.add_argument("--label", help="short name for the tab (default: the ticket title, cut to 32 characters)")
     x.add_argument("--no-prompt", action="store_true", help="open Claude with no first prompt; the user types it")
     x.add_argument("--prompt", help="first prompt instead of /ticket-run KEY (the user drives the session)")
+    x.add_argument("--here", action="store_true", help="make the workspace only; the current session runs /ticket-run")
+    x.add_argument("--tab", action="store_true", help="open a new terminal tab (Warp, tmux or Terminal)")
     x.set_defaults(f=cmd_launch)
     x = sp.add_parser("resume"); x.add_argument("key"); x.add_argument("--session")
     x.add_argument("--dry-run", action="store_true")
     x.add_argument("--extra", help="text added to the resume prompt")
     x.add_argument("--label", help="short name for the tab")
     x.add_argument("--no-prompt", action="store_true", help="reopen the conversation and wait for the user")
+    x.add_argument("--here", action="store_true", help="print the resume command instead of opening a tab")
+    x.add_argument("--tab", action="store_true", help="open a new terminal tab")
     x.set_defaults(f=cmd_resume)
     a = p.parse_args()
     setup()

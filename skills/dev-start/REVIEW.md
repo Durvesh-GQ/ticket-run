@@ -13,19 +13,15 @@ someone else. The user has no idea what the change is or what the ticket is.
 3. Make the workspace `$SPRINT/work/_pr-<repo>-<N>[-<N2>...]-<author>/` and write `BRIEF.md`
    in it: the PR table (repo, number, title, head SHA, base, size, author), the Slack channel and thread
    ts (or "none"), and "Follow ~/.claude/skills/dev-start/REVIEW.md Part B."
-4. Launch ONE review session for all the PRs, on a cheaper model if you have one, in a new terminal
-   tab, the same way LAUNCH.md opens a ticket session. For example, write `start.sh` in the workspace:
-   ```
-   for v in $(env | sed -n 's/^\(CLAUDE[A-Z_]*\)=.*/\1/p'); do unset $v; done
-   export CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1
-   printf '\033]0;%s\007' '<title>'
-   cd <workspace> && claude --dangerously-skip-permissions --model <review model> -n '<title>' --add-dir <projects dir> -- 'Read BRIEF.md in this folder and do it.'
-   ```
-   Then open it in a new tab (with Warp: a launch configuration with `commands: - exec: zsh
-   <workspace>/start.sh`, opened by `open "warp://launch/<name>"`), and check with `pgrep -fl`. Title: `PR review · <repo> #<N> <author>`.
-5. Tell the user in one line which tab runs it. This session's work is done.
+4. Run the review:
+   - Default (config `launch` is `here` or not set): go on in THIS session with Part B. Use absolute
+     paths in the workspace.
+   - Config `launch` is `tab`: open ONE review session for all the PRs in a new terminal tab, on a
+     cheaper model if you have one, with the first prompt "Read BRIEF.md in this folder and do it."
+     (the same way LAUNCH.md opens a ticket session; title `PR review · <repo> #<N> <author>`), check
+     it with `pgrep -fl`, and tell the user in one line which tab runs it. This session's work is done.
 
-## Part B — the review session
+## Part B — the review (this session, or the review tab)
 
 ### 1. Understand what the PR is for
 - Find the ticket: the keys in the PR title, branch name and body (`[A-Z]+-[0-9]+`). Read each with

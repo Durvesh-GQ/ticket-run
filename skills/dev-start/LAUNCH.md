@@ -11,10 +11,11 @@ Read this file ONLY when you open a session tab (step 7 of SKILL.md) or the user
 ## Commands
 
 ```
-python3 $S launch DEV-N                 # new terminal tab running /ticket-run DEV-N
+python3 $S launch DEV-N                 # default: make the workspace; this session runs /ticket-run DEV-N
+python3 $S launch DEV-N --tab           # new terminal tab running /ticket-run DEV-N
 python3 $S launch DEV-N --no-prompt     # opens Claude empty, when the user wants to give the prompt
 python3 $S launch DEV-N --dry-run       # print the shell command only
-python3 $S resume KEY                   # reopen a dead session of this flow (new tab)
+python3 $S resume KEY                   # reopen a dead session (tab mode), or print the command (here mode)
 ```
 
 ## Launch facts
@@ -29,7 +30,10 @@ python3 $S resume KEY                   # reopen a dead session of this flow (ne
 - Sessions query production only through the read-only DB defaults file (`db` in the config), SELECT
   only.
 - The tool clears the `CLAUDE*` variables and puts `--` before the prompt.
-- Terminal: the config key `terminal` picks `warp`, `tmux` or `terminal`; `auto` tries them in that
+- Launch mode: the config key `launch` is `here` (default: no new tab, the current session goes on)
+  or `tab`. `--here` and `--tab` override it for one call. Everything below about tabs applies to
+  `tab` mode only.
+- Terminal (tab mode): the config key `terminal` picks `warp`, `tmux` or `terminal`; `auto` tries them in that
   order. Warp opens the tab at `work/DEV-N`, and the sprint hook in `~/.zshrc` (see README) runs
   `launch/DEV-N.sh`. If `launch` says no Warp shell ran the script, check that hook.
 - Tab names: `KEY · <title>` cut to 32 characters, or the `--label` text. Name a tab by its full title

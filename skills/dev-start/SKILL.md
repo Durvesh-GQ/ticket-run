@@ -3,7 +3,7 @@ name: dev-start
 description: >-
   Start new ticket work: run /ops-intake on the sprint storage, let the user pick and group tickets,
   make one development (DEV-N) per group, move its tickets into the current sprint, run the preflight,
-  and launch /ticket-run DEV-N in a fresh session (new terminal tab). Step 1 of the "start a new ticket"
+  and run /ticket-run DEV-N (in this session by default, or a new terminal tab). Step 1 of the "start a new ticket"
   flow only. Use when the user runs "/dev-start" or asks to pick or start tickets.
   PR mode: "/dev-start <PR link or Slack link to PRs>" launches a review session that reviews someone
   else's PR, asks for changes on CRITICAL/HIGH findings, else explains the PR in one Artifact.
@@ -15,11 +15,12 @@ argument-hint: "[what to pick, for example: all API tickets from the Tech Debt s
 Step 1 (START) of the "start a new ticket" flow:
 
 ```
-collect (Sonnet subagent) → you pick → DEV-N → sprint move → preflight → /ticket-run DEV-N in a NEW tab
+collect (Sonnet subagent) → you pick → DEV-N → sprint move → preflight → /ticket-run DEV-N (here, or a new tab)
 ```
 
 Keep this session small: it picks and launches, nothing more. Every later step belongs to `/ticket-run`,
-which runs in a fresh session so none of this session's context is carried into the long build. Do not
+which runs in this same session by default. With `"launch": "tab"` in the config it runs in a fresh
+terminal tab, so none of this session's context is carried into the long build. Do not
 read `ENVIRONMENT.md` or `DECISIONS.md` here: `/ticket-run` reads them. The one rule this session needs
 is DECISIONS A11: the user decides what to pick and how to group it. Read `LAUNCH.md` in this folder
 only at step 7 or when the user asks to resume a session.
@@ -89,10 +90,16 @@ and stop. Skip every step below.
 6. **Preflight.** For each development: `python3 $TR/preflight.py --key DEV-N --stage start --quiet`
    (prints only WARN and FAIL lines). On a FAIL, show each failure with its fix (a `!` command the user
    can run) and do not launch that development. A WARN: tell the user in one line and go on.
-7. **Launch in a fresh session.** Read `LAUNCH.md`, then `python3 $S launch DEV-N` for the development
-   that goes first. It opens a new terminal tab (Warp, tmux or Terminal) that runs `/ticket-run DEV-N`.
-   The other developments stay `todo`; launch each one when the user says so.
-8. **Hand over.** Tell the user in one line which tab now runs DEV-N. This session's work is done.
+7. **Launch.** Read `LAUNCH.md`, then `python3 $S launch DEV-N` for the development that goes first.
+   - Default (config `launch` is `here` or not set): it only makes the workspace. Continue in THIS
+     session: run the `ticket-run` skill with the Skill tool, argument `DEV-N`. Work with absolute
+     paths in `$SPRINT/work/DEV-N`.
+   - Config `launch` is `tab`: it opens a new terminal tab (Warp, tmux or Terminal) that runs
+     `/ticket-run DEV-N`.
+   The other developments stay `todo`; launch each one when the user says so (in `here` mode, after the
+   current one stops, or in a new Claude session).
+8. **Hand over.** In `tab` mode, tell the user in one line which tab now runs DEV-N; this session's work
+   is done. In `here` mode there is no hand-over: `/ticket-run` goes on in this session.
 
 ## Rules
 
