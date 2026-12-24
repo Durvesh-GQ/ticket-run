@@ -31,7 +31,7 @@ tool below. Never skip a state.
 This skill runs other agent-skills in order. The two human stops (Step 2 and Step 3) always hold.
 
 ```
-Preflight → Start → Ticket review (‖ ASK once, only if changes) → Understand ‖ STOP → Plan (by type) ‖ STOP → Write ⇄ Verify → Test → Local Docker stack (dbmap schema) → Draft PRs → Test-env deploy loop ‖ ASK deploy synced → Test-env test → Clean up (close-ready) → PR review
+Preflight → Start → Ticket explainer + review (‖ ASK once, only if changes) → Understand ‖ STOP → Plan (by type) ‖ STOP → Write ⇄ Verify → Test → Local Docker stack (dbmap schema) → Draft PRs → Test-env deploy loop ‖ ASK deploy synced → Test-env test → Clean up (close-ready) → PR review
 ```
 
 ## Paths and config
@@ -168,7 +168,8 @@ in the same turn, before you go on. Do not wait for the end of the ticket.
 - Two stops are mandatory, even when the user said to run unattended: after Understand (Step 2) and at
   the plan (Step 3). A small bug has one stop: Step 2 and Step 3 stop together at the plan, with the
   explainer. Unattended starts only after the plan approval. The ticket review (Step 1b) runs
-  unattended and asks once, only when it proposes changes to the Jira ticket.
+  unattended: it first explains the tickets (today + ask) in one Artifact, adds the issues it finds to
+  that Artifact, and asks once, only when it proposes changes to the Jira ticket.
 - **Compact at every human stop.** You cannot run `/compact` yourself. At each stop (Step 2, Step 3,
   `waiting_external`, a FAIL in Step 0), first save the state with `set`/`note`, then end your message
   with one line: "State saved: run `/compact` now, then reply." After a compaction, read `show KEY`, the
@@ -191,7 +192,7 @@ and read it again after a resume or a compaction. Do not read the other step fil
 |---|---|---|---|
 | 0 | Prerequisite check | understanding | `steps/00-prerequisite-check.md` |
 | 1 | Start | understanding | `steps/01-start.md` |
-| 1b | Review the tickets (skip for a small bug) | understanding → ticket_ready only if it asks | `steps/01b-review-the-tickets.md` |
+| 1b | Explain the tickets (today + ask), then review them (skip for a small bug) | understanding → ticket_ready only if it asks | `steps/01b-review-the-tickets.md` |
 | 2 | Understand, then STOP | understand_ready | `steps/02-understand-then-stop.md` |
 | 3 | Discover by type, spec, plan, then STOP | planning → plan_ready | `steps/03-discover-by-type-spec-plan-then-stop.md` |
 | 4 | Write and verify loop | coding ⇄ verifying | `steps/04-write-and-verify-loop.md` |

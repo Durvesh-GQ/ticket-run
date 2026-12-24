@@ -44,6 +44,8 @@ read-only: read it if it exists, never write to it.
      --source <each worktree>`). If a relevant subject already exists, update it and re-pin
      (`okf.py pin`). Do not make a second subject for the same area.
    - Commit the bundle on the feature branch: `[<KEYS>] Add knowledge: <subject>`.
+   - Put a link to the Step 1b ticket explainer (`ticket_explainer`) at the top. Do not repeat its
+     "What we have today" and "What the tickets ask" sections here.
    - Publish the explainer as an Artifact, made from the bundle, and save
      `set KEY explainer=URL knowledge='["<repo>/docs/knowledge/<subject>"]'`.
 4. Decide the type of EACH ticket and save it on that ticket: `set <ticket> type=feature|bug|port|cutover`.
