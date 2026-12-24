@@ -46,6 +46,8 @@ read-only: read it if it exists, never write to it.
    - Commit the bundle on the feature branch: `[<KEYS>] Add knowledge: <subject>`.
    - Put a link to the Step 1b ticket explainer (`ticket_explainer`) at the top. Do not repeat its
      "What we have today" and "What the tickets ask" sections here.
+   - Use the Step 1b examples by name (for a small bug, name them here first). No ids as headings or
+     labels (SKILL.md "Write every Artifact ... for a human").
    - Publish the explainer as an Artifact, made from the bundle, and save
      `set KEY explainer=URL knowledge='["<repo>/docs/knowledge/<subject>"]'`.
 4. Decide the type of EACH ticket and save it on that ticket: `set <ticket> type=feature|bug|port|cutover`.

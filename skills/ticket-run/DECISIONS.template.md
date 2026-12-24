@@ -17,6 +17,8 @@ The hard rules in the skills always win: never merge, mark ready, approve, deplo
 
 - Put every open question into ONE message, with one `AskUserQuestion` call. Put your recommended
   option first and mark it "(Recommended)". Never ask questions one by one.
+- Write each question and option in plain words with a concrete example, never as an id alone ("Q1",
+  "R5", "K23"). See ticket-run SKILL.md "Write every Artifact ... for a human".
 - Keep working on everything that does not depend on the answer.
 - A "go ahead", "do recommended" or "yes to all" answer covers all the questions in that message. It
   does not cover the next message.

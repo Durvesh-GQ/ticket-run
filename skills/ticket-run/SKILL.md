@@ -165,6 +165,19 @@ in the same turn, before you go on. Do not wait for the end of the ticket.
   the `Co-Authored-By:` trailer your Claude Code setup uses.
 - Write explainers, plans, PR bodies and Jira comments in ASD-STE100 simple English: short sentences,
   one idea each.
+- **Write every Artifact and every question for a human, not for an agent.**
+  The user does not remember internal ids and cannot decode them.
+  - Never lead with an id: no `R1`, `Q2`, `K23`, `T3`, `A5`, `S4`, `DEV-N` or a test class name as the
+    thing the reader must understand. Say what it means in plain words first. An id may follow in small
+    grey text, only so agents can trace it.
+  - Explain with a concrete example: real names and real numbers ("Admission fee 15,000, 7,000 paid
+    first, auto debit takes 8,000: should show paid 15,000"), not a formula or a rule alone.
+  - Name 3 to 5 examples once, in the Step 1b ticket explainer (or the Step 2 explainer for a small bug),
+    for example "Part-paid admission". Every later Artifact and question reuses the same names and
+    numbers.
+  - Group content by what the user or customer sees, not by requirement number or file.
+  - A question says what is decided, the options in plain words with their effect on the example, and
+    the recommended one. Never "Q1 (a)" alone.
 - Two stops are mandatory, even when the user said to run unattended: after Understand (Step 2) and at
   the plan (Step 3). A small bug has one stop: Step 2 and Step 3 stop together at the plan, with the
   explainer. Unattended starts only after the plan approval. The ticket review (Step 1b) runs

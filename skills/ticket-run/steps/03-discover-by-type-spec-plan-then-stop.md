@@ -85,13 +85,17 @@ before you start, and plan within them.
 
 **3e —** Load the `artifact-design` skill, then publish an **animated** Artifact that explains the plan:
    the flow before and after, the steps, and the tests. Save its URL: `set KEY plan=... artifact=URL`.
+   Write it for a human (SKILL.md "Write every Artifact ... for a human"): each requirement and each
+   test is shown as one of the named examples with its numbers, grouped by what the user sees. R ids
+   only in small grey text. The plan file itself keeps its R ids for the agents.
 
 **3f —** Run `set KEY status=plan_ready`.
 
 **3g —** Go into plan mode: call EnterPlanMode, then ExitPlanMode with the plan text. Tell the user:
    "Plan ready. Approve here." For a small bug, give the explainer URL first: "Explainer: <URL>. Ask
    me about the code here too." List every Open question first, so the user answers all of them in
-   one go. The user approves in this window. Write no code before the approval. Save the state and
+   one go. Each question: what is decided, each option in plain words with its effect on a named
+   example, and the recommended one. No bare "Q1 (a)". The user approves in this window. Write no code before the approval. Save the state and
    end with "State saved: run `/compact` now, then reply."
 
 **3h —** After approval: `set KEY status=approved --by user`. If the user asks for changes, update the plan

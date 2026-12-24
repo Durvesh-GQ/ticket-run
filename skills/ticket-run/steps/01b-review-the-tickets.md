@@ -12,6 +12,9 @@ explain first, then add the issues to the same page, then ask once.
      (code graph) and the knowledge base. Do not guess.
    - **What the tickets ask**: one short part per ticket in KEYS: what must change, for whom, and what
      "done" looks like, from the ticket's own words.
+   Then a short **Examples** part: name 3 to 5 concrete cases with real numbers, for example
+   "Part-paid admission: fee 15,000, 7,000 paid first". Later Artifacts reuse them (SKILL.md
+   "Write every Artifact ... for a human").
    No decisions, no options, no plan, no fix ideas in this Artifact. Save
    `set KEY ticket_explainer=URL`.
 2. Run the `ticket-review` skill for each of KEYS, through its Step 4 (read, nit-pick, research,
@@ -21,7 +24,8 @@ explain first, then add the issues to the same page, then ask once.
    misses a step to work end to end). Each is a finding.
 4. Add a third section to the SAME Artifact and publish it again (same file, same URL):
    - **Issues found in the tickets**: one row per finding: the ticket, what is wrong or missing, why
-     it matters, and the change you propose. If there is none, write "No issues found."
+     it matters, and the change you propose, told with one of the named examples. If there is none,
+     write "No issues found."
 5. All verdicts `CLEAR` and no development finding: `note KEY "ticket review: CLEAR"` and go to Step 2.
    Do not ask.
 6. Otherwise run `set KEY status=ticket_ready --note "<n> ticket changes, <m> open questions"`. Send the
