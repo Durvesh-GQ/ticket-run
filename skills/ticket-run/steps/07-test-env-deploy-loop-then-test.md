@@ -10,6 +10,14 @@ user to sync the deploy", whatever tool does it.
 done yet, and says nothing to the user unless something changed. Stop it with `CronDelete` when the
 loop ends. If the session dies, `sprint.py resume KEY` restarts it from the stored status.
 
+**Each check runs on Haiku.** Do not call `gh` or the CI tools in this session during the loop. Start
+ONE `Agent` call with `model: "haiku"` per check. Give it: the current status, the develop PR URL, the
+merge SHA (if known), the services and their CI and CD job names (K15), the worktree path, and items 1
+to 3 below as read-only checks. It runs only reads and returns only one line of JSON:
+`{"merged":bool,"merge_sha":"","ci":{"<service>":"none|running|success|failed"},"image_tag":"","ci_failure":"<stage + 5 log lines, no secrets>","cd":{"<service>":"none|success|failed"}}`.
+This session compares it with the stored status and acts only on a change: the `set`, the early
+clean-up, the messages to the user, stopping the loop. When nothing changed, say nothing.
+
 1. **Develop PR merged?** `gh pr view <develop PR> --json state,mergeCommit`. When merged:
    `set KEY status=merged merge_sha=<sha>`. Then clean up early: run Step 8 items 3 and 5 now (the
    Docker stack and `work/KEY/local/`; the evidence is in `test_evidence`), and Step 8 items 1 and 4

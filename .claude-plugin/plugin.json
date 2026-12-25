@@ -1,6 +1,6 @@
 {
   "name": "ticket-run",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Jira ticket workflow for Claude Code: /dev-start picks and groups tickets into a development and runs it (same session by default, or a new terminal tab); /ticket-run builds it end to end (ticket review, explainer, TDD spec and plan, writer/verifier loop, local Docker test, draft PRs, test-env check, clean-up) with two human stops; /ticket-review fixes a ticket before work starts.",
   "author": { "name": "ticket-run contributors" },
   "license": "MIT",

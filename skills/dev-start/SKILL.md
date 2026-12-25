@@ -15,7 +15,7 @@ argument-hint: "[what to pick, for example: all API tickets from the Tech Debt s
 Step 1 (START) of the "start a new ticket" flow:
 
 ```
-collect (Sonnet subagent) → you pick → DEV-N → sprint move → preflight → /ticket-run DEV-N (here, or a new tab)
+collect (Haiku subagent) → you pick → DEV-N → sprint move → preflight → /ticket-run DEV-N (here, or a new tab)
 ```
 
 Keep this session small: it picks and launches, nothing more. Every later step belongs to `/ticket-run`,
@@ -60,7 +60,8 @@ and stop. Skip every step below.
    there is nothing to collect or pick. For each key the storage does not hold:
    `sprint.py add KEY --title "<Jira summary>" --assignee "<owner>"`. Then `sprint.py dev-new KEY...`
    (one development for the named keys, no `--intake`) and go to step 5.
-1. **Collect, in a Sonnet subagent.** Start ONE `Agent` call with `model: "sonnet"` and give it
+1. **Collect, in a Haiku subagent** (mechanical, so the cheapest model). Start ONE `Agent` call with
+   `model: "haiku"` and give it
    steps 1a–1c with the user's request. It returns ONLY the queue table of 1c. Do not run the Jira
    search or the import in this session.
    - **1a. Search narrow.** `searchJiraIssuesUsingJql` with fields `summary,priority,issuetype,created,updated`
