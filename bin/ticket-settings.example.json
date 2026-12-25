@@ -1,5 +1,5 @@
 {
-  "_comment": "Optional. Copy to <sprint_home>/ticket-settings.json. sprint.py launch passes it with --settings, so its deny list blocks dangerous commands even though ticket sessions run with --dangerously-skip-permissions. Add your own protected branches and MCP write tools.",
+  "_comment": "Optional. Copy to <state_home>/ticket-settings.json. sprint.py launch passes it with --settings, so its deny list blocks dangerous commands even though ticket sessions run with --dangerously-skip-permissions. Add your own protected branches and MCP write tools.",
   "permissions": {
     "deny": [
       "Bash(git push --force:*)",

@@ -3,17 +3,14 @@
 
 Configuration: ~/.config/ticket-run/config.json (or the file in $TICKET_RUN_CONFIG).
 Copy skills/ticket-run/config.example.json there and fill it in. $SPRINT_HOME overrides
-`sprint_home` from the config.
+`state_home` from the config (default ~/.ticket-run).
 
-State lives in the sprint storage folder (`sprint_home`, a local git repository):
-  sprint.json          sprint id, owner, ticket order. Only the main session writes it.
-  tickets/<KEY>.json   one file per ticket. Only that ticket's session (or the main session
-                       for post-PR states) writes it.
-  devs/DEV-<N>.json    one development: several tickets the user picked (through /ops-intake) to
-                       build together in one session. Its status, heartbeat, PRs and links are
-                       copied to each member ticket on every write, so per-ticket views keep working.
-Every write is committed to git, so the history shows who changed what and when.
-Run `sprint.py init` once to create the storage.
+State is light: one JSON file per unit, inside its own folder. No git, no board file, no init step.
+  work/<KEY>/state.json     one ticket.
+  work/DEV-<N>/state.json   one development: several tickets the user picked to build together in one
+                            session. Its folder is also the session's workspace. Its status, heartbeat,
+                            PRs and links are copied to each member ticket on every write.
+Each file keeps its own `log` of changes, so the history stays with the unit.
 """
 import argparse
 import datetime as dt
@@ -43,12 +40,12 @@ DEFAULT_TARGETS = ["develop", "main"]
 
 # Filled by setup() from the config.
 CFG = {}
-ROOT = TICKETS = DEVS = WORK = LAUNCH = None
+ROOT = WORK = LAUNCH = None
 
 
 def setup():
     """Load the config and set the storage paths. Exit with a clear message when it is missing."""
-    global CFG, ROOT, TICKETS, DEVS, WORK, LAUNCH
+    global CFG, ROOT, WORK, LAUNCH
     if not os.path.isfile(CONFIG_PATH):
         sys.exit(f"No config at {CONFIG_PATH}.\n"
                  "Copy skills/ticket-run/config.example.json to that path (or set TICKET_RUN_CONFIG) "
@@ -58,11 +55,11 @@ def setup():
             CFG = json.load(f)
     except (OSError, ValueError) as e:
         sys.exit(f"Cannot read {CONFIG_PATH}: {e}")
-    ROOT = os.path.expanduser(os.environ.get("SPRINT_HOME") or CFG.get("sprint_home") or "~/Projects/.sprint")
-    TICKETS = os.path.join(ROOT, "tickets")
-    DEVS = os.path.join(ROOT, "devs")
+    ROOT = os.path.expanduser(os.environ.get("SPRINT_HOME") or CFG.get("state_home")
+                              or CFG.get("sprint_home") or "~/.ticket-run")
     WORK = os.path.join(ROOT, "work")
     LAUNCH = os.path.join(ROOT, "launch")
+    os.makedirs(WORK, exist_ok=True)
 
 
 def jira_url(key):
@@ -88,17 +85,7 @@ def save(path, data):
 
 
 def commit(msg):
-    subprocess.run(["git", "-C", ROOT, "add", "-A"], check=True, capture_output=True)
-    r = subprocess.run(["git", "-C", ROOT, "commit", "-q", "-m", msg], capture_output=True, text=True)
-    if r.returncode not in (0, 1):
-        print(r.stderr, file=sys.stderr)
-
-
-def sprint():
-    path = os.path.join(ROOT, "sprint.json")
-    if not os.path.isfile(path):
-        sys.exit(f"No {path}. Run `sprint.py init` first.")
-    return load(path)
+    """No git history: each unit keeps its own log. Kept so callers stay simple."""
 
 
 def is_dev(key):
@@ -106,7 +93,14 @@ def is_dev(key):
 
 
 def tpath(key):
-    return os.path.join(DEVS if is_dev(key) else TICKETS, f"{key}.json")
+    return os.path.join(WORK, key, "state.json")
+
+
+def keys(dev):
+    """The keys that have a state file: developments when dev is True, else tickets."""
+    found = [k for k in os.listdir(WORK) if os.path.isfile(tpath(k))] if os.path.isdir(WORK) else []
+    return sorted((k for k in found if is_dev(k) == dev),
+                  key=lambda k: (k.split("-")[0], int(k.split("-")[1]) if k.split("-")[-1].isdigit() else 0))
 
 
 def ticket(key):
@@ -118,13 +112,12 @@ def ticket(key):
 
 
 def all_devs():
-    if not os.path.isdir(DEVS):
-        return []
-    return [load(os.path.join(DEVS, f)) for f in sorted(os.listdir(DEVS)) if f.endswith(".json")]
+    return [load(tpath(k)) for k in keys(True)]
 
 
 def save_unit(t):
     """Save a ticket or a development; a development also copies MIRROR fields to its tickets."""
+    os.makedirs(os.path.dirname(tpath(t["key"])), exist_ok=True)
     save(tpath(t["key"]), t)
     if not is_dev(t["key"]):
         return
@@ -141,20 +134,20 @@ def save_unit(t):
 
 
 def all_tickets():
-    s = sprint()
-    return [ticket(k) for k in s["order"]]
+    return [load(tpath(k)) for k in keys(False)]
 
 
 def owner():
-    return sprint().get("owner", {}).get("name")
+    """Your Jira display name (`owner_name` in the config). Empty turns the ownership check off."""
+    return CFG.get("owner_name") or ""
 
 
 def is_mine(t):
-    """A ticket is the owner's only if Jira says so. A missing assignee is not proof of ownership.
-    A development is the owner's when every member ticket is."""
+    """With `owner_name` set, a ticket is the owner's only if Jira says so (a missing assignee is not
+    proof). A development is the owner's when every member ticket is. Without it, every ticket is."""
     if is_dev(t["key"]):
         return all(is_mine(ticket(k)) for k in t["tickets"])
-    return bool(owner()) and t.get("assignee") == owner()
+    return not owner() or t.get("assignee") == owner()
 
 
 def units():
@@ -169,32 +162,15 @@ def log(t, msg):
 # ---------------------------------------------------------------- commands
 
 def cmd_init(a):
-    """Create the sprint storage: folders, a git repository and a placeholder sprint.json."""
-    for d in (ROOT, TICKETS, DEVS, WORK, LAUNCH):
-        os.makedirs(d, exist_ok=True)
-    if not os.path.isdir(os.path.join(ROOT, ".git")):
-        subprocess.run(["git", "init", "-q", ROOT], check=True)
-    ignore = os.path.join(ROOT, ".gitignore")
-    if not os.path.exists(ignore):
-        with open(ignore, "w") as f:
-            f.write("work/\nlaunch/\n.skill-contract/\n")
-    path = os.path.join(ROOT, "sprint.json")
-    if os.path.exists(path):
-        print(f"{path} exists; left as it is")
-    else:
-        save(path, {"name": "Sprint 1", "sprint_id": 0, "board_id": 0, "jira_cloud": "your-jira-cloud-id",
-                    "ask_before_launch": True, "uat_deploys": "user only", "order": [],
-                    "owner": {"name": "Your Jira display name", "account_id": "your-jira-account-id"}})
-        print(f"wrote {path}: replace the placeholder values")
-    commit("init sprint storage")
-    print(f"sprint storage ready at {ROOT}")
+    """Create the state folder. Optional: every command creates it when it is missing."""
+    os.makedirs(WORK, exist_ok=True)
+    print(f"state folder ready at {ROOT}")
 
 
 def cmd_status(a):
-    s = sprint()
     every = all_tickets()
     rows = every if a.all else [t for t in every if is_mine(t)]
-    print(f"{s['name']} (sprint {s['sprint_id']}) · owner {owner()}")
+    print(f"state {ROOT} · owner {owner() or '(not set: all tickets)'}")
     print(f"{'#':>2} {'KEY':9} {'DEV':7} {'STATE':16} {'SP':>3} {'DEPENDS':16} {'PRs':>4} {'HEARTBEAT':19} TITLE")
     for i, t in enumerate(rows, 1):
         mark = "" if is_mine(t) else f"  [assigned: {t.get('assignee') or 'unknown'}]"
@@ -221,7 +197,7 @@ def blockers(t, by_key, active_touches):
     for d in t.get("depends_on", []):
         dep = by_key.get(d)
         if dep is None:
-            continue  # outside this sprint; the ticket notes say so
+            continue  # not in the state folder; the ticket notes say so
         if dep["status"] not in FINISHED:
             why.append(f"waits for {d} ({dep['status']})")
     clash = set(t.get("touches", [])) & active_touches
@@ -333,11 +309,7 @@ def cmd_add(a):
          "status": "todo", "assignee": a.assignee, "repos": a.repos or [], "touches": [],
          "depends_on": [], "notes": a.notes or "", "heartbeat": None}
     log(t, "main: added (picked through /ops-intake)")
-    save(tpath(a.key), t)
-    s = sprint()
-    if a.key not in s["order"]:
-        s["order"].append(a.key)
-        save(os.path.join(ROOT, "sprint.json"), s)
+    save_unit(t)
     commit(f"{a.key}: added")
     print(f"{a.key}: added")
 
@@ -354,7 +326,6 @@ def cmd_dev_new(a):
                 sys.exit(f"refuse: {t['key']} is already in {d['key']} ({d['status']}).")
         if t["status"] in FINISHED:
             sys.exit(f"refuse: {t['key']} is already {t['status']}.")
-    os.makedirs(DEVS, exist_ok=True)
     n = 1 + max([int(d["key"].split("-")[1]) for d in all_devs()] or [0])
     key = f"DEV-{n}"
     keys = [t["key"] for t in members]
@@ -532,7 +503,7 @@ def main():
     p = argparse.ArgumentParser(prog="sprint", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest="cmd", required=True)
-    sp.add_parser("init", help="create the sprint storage (folders, git, sprint.json)").set_defaults(f=cmd_init)
+    sp.add_parser("init", help="create the state folder (optional)").set_defaults(f=cmd_init)
     x = sp.add_parser("status"); x.add_argument("--all", action="store_true"); x.set_defaults(f=cmd_status)
     x = sp.add_parser("show"); x.add_argument("key"); x.set_defaults(f=cmd_show)
     sp.add_parser("next").set_defaults(f=cmd_next)

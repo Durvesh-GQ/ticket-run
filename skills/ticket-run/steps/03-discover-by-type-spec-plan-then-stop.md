@@ -52,7 +52,7 @@ before you start, and plan within them.
      a line in Non-goals that says why not.
    - Run `spec_lint.py` until `LINT_RESULT: PASS`, then `spec_to_tasks.py` until `TASKS_RESULT: PASS`
      (every requirement has a task). Put the tasks in `## Plan`.
-   - Write the task-plan envelope into the sprint storage, so `/ops-intake` sees the items as planned:
+   - Write the task-plan envelope into the state folder, so `/ops-intake` sees the items as planned:
      `spec_to_tasks.py <plan> --envelope $SPRINT`. Skip its grant and handoff ("Unattended
      mode", the consumer handoff): Step 4 runs the plan.
    - At the plan approval (3g), show every `CHECK_COMMAND:` line verbatim, with any `WARNING:` line

@@ -19,7 +19,7 @@ read-only: read it if it exists, never write to it.
       tables, jobs or paths this ticket touches. Read them in full. For a relevant STALE subject,
       read `okf.py diff` and do not trust the segments that the changed files touch. Refresh it in
       Step 2.3 (repo bundles only). Do not touch subjects that are not relevant.
-   d. Also read the sprint history for the same area: other `tickets/*.json` whose `repos` or
+   d. Also read the sprint history for the same area: other `$SPRINT/work/*/state.json` whose `repos` or
       `touches` overlap (their `notes`, `followups`, `log`, PR links), their `plans/*.md`, and
       `git -C <worktree> log origin/develop --oneline -i --grep=<area words>`.
    e. Save what is useful as `set KEY prior='[{"kind":"done|edge_case|fact|followup","text":"...","source":"<path or ticket or SHA>"}]'`:

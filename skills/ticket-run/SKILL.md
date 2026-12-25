@@ -5,9 +5,9 @@ description: >-
   /ops-intake and grouped as DEV-N, built as one change. Make worktrees, explain the
   affected code and STOP so the user can understand it, then plan with the skill that fits the ticket type,
   wait for the user to approve the plan, run a Sonnet writer and an Opus verifier in a loop until Opus
-  approves, test and verify, open draft PRs and review them. Writes every step to the sprint storage.
+  approves, test and verify, open draft PRs and review them. Writes every step to the state folder.
   Use when a session starts with "/ticket-run DEV-N" (or "/ticket-run PROJ-123" for a single ticket),
-  usually launched by /dev-start. Not for work outside the sprint storage.
+  usually launched by /dev-start. Not for work that has no state file.
 argument-hint: <DEV-N>
 ---
 
@@ -40,13 +40,16 @@ All paths come from the config `~/.config/ticket-run/config.json` (or `$TICKET_R
 template is `config.example.json` in this folder. If the config is missing, tell the user to copy the
 template and fill it in, and stop.
 
-- `SPRINT` = `sprint_home` (default `~/Projects/.sprint`): the sprint storage.
+- `SPRINT` = `state_home` (default `~/.ticket-run`): the state folder. Each development has
+  `$SPRINT/work/KEY/state.json` (written only through `sprint.py`) and its workspace in the same folder.
 - `BIN` = the `bin/` folder of this plugin (or `$SPRINT/bin` if you copied the tools there).
 - `TR` = this skill's folder. `KB` = `knowledge_dir` (default `~/.claude/ticket-run`).
 - `REPOS` = `repos_root` (default `~/Projects`): your git clones.
 - `AS` = `agent_skills_root`: your clone of github.com/dhanesh/agent-skills.
-- The read-only production DB defaults file: `db.prod_replica_defaults_file`. The test-environment
-  one: `db.test_env_defaults_file`.
+- Databases: `db.prod` and `db.test` in the config say how each is reached (`kind`: a SQL client
+  command, `mcp` such as Metabase, or `none`). Run a read with `python3 $TR/db_query.py prod "<SELECT>"`;
+  for `mcp` it names the MCP tool to call. `db.schema` (dbmap, live, migrations, none) and
+  `db.local_image` drive Step 5b. A database of kind `none` means: skip that check and say so.
 - The integration branch (`integration_branch`, default `develop`) is called `develop` below.
 
 ## Storage tool
@@ -62,7 +65,7 @@ python3 $S pr KEY REPO BRANCH URL --state draft
 python3 $S targets REPO                  # branches this repo needs PRs for (pr_targets in the config)
 ```
 
-Write ONLY your own development file and its member ticket files. Never edit `sprint.json`, another
+Write ONLY your own development file and its member ticket files. Never edit another
 development or a ticket outside KEYS.
 
 ## Knowledge base — read it at every step
@@ -187,7 +190,7 @@ in the same turn, before you go on. Do not wait for the end of the ticket.
   `waiting_external`, a FAIL in Step 0), first save the state with `set`/`note`, then end your message
   with one line: "State saved: run `/compact` now, then reply." After a compaction, read `show KEY`, the
   three knowledge files and the current step file again.
-- Production data: read replica only, SELECT only, through the read-only DB defaults file (K7).
+- Production data: read-only access only, SELECT only, through `db.prod` (`db_query.py` refuses writes) (K7).
 - If you need a human decision, set `status=waiting_external` with the question in `--note`, tell the
   user in this window, and stop. The main session reports it.
 

@@ -1,7 +1,8 @@
 {
   "_comment": "Copy to ~/.config/ticket-run/config.json (or point TICKET_RUN_CONFIG at your copy) and replace every placeholder.",
 
-  "sprint_home": "~/Projects/.sprint",
+  "state_home": "~/.ticket-run",
+  "owner_name": "Your Jira display name (empty: no ownership check)",
   "repos_root": "~/Projects",
   "knowledge_dir": "~/.claude/ticket-run",
   "skills_dir": "~/.claude/skills",
@@ -10,6 +11,11 @@
 
   "github_org": "your-github-org",
   "jira_browse_url": "https://YOUR-JIRA-SITE/browse/",
+  "jira": {
+    "cloud_id": "your-jira-cloud-id (optional: found with getAccessibleAtlassianResources)",
+    "board_id": 0,
+    "current_sprint_id": 0
+  },
 
   "integration_branch": "develop",
   "pr_targets": {
@@ -18,9 +24,12 @@
   },
   "protected_branches": ["main", "staging", "develop"],
 
+  "_db_comment": "kind: mysql | postgres | any SQL client (how = shell command with {sql}) | mcp (how = MCP tool, for example Metabase) | none. schema: dbmap | live | migrations | none. local_image: a Docker DB image for Step 5b, or none.",
   "db": {
-    "prod_replica_defaults_file": "~/.config/ticket-run/readonly-prod.cnf",
-    "test_env_defaults_file": "~/.config/ticket-run/uat.cnf"
+    "prod": {"kind": "mysql", "how": "mysql --defaults-file=~/.config/ticket-run/readonly-prod.cnf -N -e {sql}"},
+    "test": {"kind": "mcp", "how": "metabase execute_query, database_id 3"},
+    "schema": "live",
+    "local_image": "mysql:8.4"
   },
 
   "dbmap": {
@@ -29,7 +38,7 @@
   },
 
   "preflight": {
-    "tools": ["git", "gh", "docker", "jq", "mysql", "curl", "code-review-graph"],
+    "tools": ["git", "gh", "jq", "curl", "code-review-graph"],
     "skills": ["ticket-review", "ops-intake", "feynman-walkthrough", "knowledge-gardener",
                "spec-first-planning", "bug-autopsy", "test-safety-net", "clean-code",
                "mockstar-mock", "verification-skill-forge"],

@@ -50,7 +50,7 @@ Read → Nit-pick → Research (unattended) → Correct → Ask once → Apply �
 ## Paths
 
 From the ticket-run config (`~/.config/ticket-run/config.json`, or `$TICKET_RUN_CONFIG`): `SPRINT` =
-`sprint_home`, `REPOS` = `repos_root`, `KB` = `knowledge_dir`, `AS` = `agent_skills_root`, `BIN` = the
+`state_home`, `REPOS` = `repos_root`, `KB` = `knowledge_dir`, `AS` = `agent_skills_root`, `BIN` = the
 `bin/` folder of this plugin (or `$SPRINT/bin`).
 
 ## Step 0 — Environment
@@ -65,13 +65,13 @@ or the wrong host (K19) has a finding.
 ## Step 1 — Read
 
 1. Get the cloudId once (`getAccessibleAtlassianResources`), or use `jira_cloud` from
-   `$SPRINT/sprint.json`.
+   `jira.cloud_id` in the config.
 2. `getJiraIssue` KEY with `view: "evidence"` (links and custom fields) and
    `responseContentFormat: "html"` when the body holds media. Keep the original summary and
    description exactly as returned: you need them for the backup and the diff.
 3. `listJiraIssueComments` for KEY. Read every comment: later comments often correct the description.
 4. Read the parent epic, the linked issues, and the sub-tasks (summary, status, description).
-5. If KEY is in the sprint storage, read `python3 $BIN/sprint.py show KEY`
+5. If KEY has a state file, read `python3 $BIN/sprint.py show KEY`
    (`repos`, `touches`, `notes`, `depends_on`).
 
 ## Step 2 — Nit-pick
@@ -179,7 +179,7 @@ makes a new decision necessary, and then ask once again with everything still op
    description, when they change the ask).
 5. Delete the draft: `rm -f "${TMPDIR:-/tmp}/KEY.ticket.md"`.
 
-If the user chose **Do not change Jira**, skip steps 1–4. If the sprint storage holds KEY, save the
+If the user chose **Do not change Jira**, skip steps 1–4. If KEY has a state file, save the
 corrected description there before you delete the draft:
 `python3 $BIN/sprint.py set KEY brief="<corrected description>"`. Then do step 5.
 

@@ -34,9 +34,9 @@ then tell the user what you added. Do not delete a fact; mark it `(OUTDATED <dat
 
 ## Access and data
 
-- **K7** DB access: the read-only defaults files named in `db` in the config. Use
-  `mysql --defaults-file=<file>`. Production = read replica only, SELECT only, with `LIMIT` and a query
-  time limit. TODO: add other environments.
+- **K7** DB access: `db.prod` and `db.test` in the config (MySQL, Postgres, any SQL client, an MCP tool
+  such as Metabase, or none). Read with `ticket-run/db_query.py prod|test "<SELECT>"`. Production =
+  read-only access only, SELECT only, with `LIMIT` and a query time limit. TODO: add other environments.
 - **K8** Production secrets and production API calls. TODO: for example "never read `.env.prod`; for a
   production API call, ask the user for a short-lived token; never save it to a file".
 - **K9** Test-environment (UAT) database: TODO host, schema name, writer or reader, how to reach it.
@@ -66,9 +66,14 @@ then tell the user what you added. Do not delete a fact; mark it `(OUTDATED <dat
 - **K18** Service pairs: an old service and the service that replaces it. A change can land in both.
   TODO, or "none".
 - **K19** Hosts per service and environment for tests. TODO.
-- **K20** Schema atlas: the dbmap repository (`dbmap.repo` in the config) holds the production schema as
-  information_schema dumps. Read it only with `git fetch` + `git show origin/main:...`;
-  `ticket-run/dbmap_ddl.py` does this and prints CREATE TABLE SQL. TODO: who refreshes it, and how often.
+- **K20** Production schema source (`db.schema` in the config):
+  - `dbmap`: a repository of MySQL information_schema dumps (`dbmap.repo`); `ticket-run/dbmap_ddl.py`
+    prints CREATE TABLE SQL from it.
+  - `live`: read the schema from `db.prod` (MySQL `SHOW CREATE TABLE`, Postgres `pg_dump --schema-only`
+    through a read-only role, or the MCP tool's table metadata).
+  - `migrations`: build it by running the repo's migrations on an empty database.
+  - `none`: no schema step; Step 5b uses only the repo's own test setup.
+  TODO: which one, who keeps it fresh.
 
 ## Jira and process
 
@@ -76,7 +81,7 @@ then tell the user what you added. Do not delete a fact; mark it `(OUTDATED <dat
   the MCP can and cannot change.
 - **K22** Ask the user before you post ANY Jira comment. One approval covers one comment. Status
   transitions do not need approval.
-- **K23** Work intake: `/ops-intake` runs in the sprint storage (`--root <sprint_home>`, config
+- **K23** Work intake: `/ops-intake` runs in the state folder (`--root <state_home>`, config
   `.intake/config.json`, one source `jira`). Jira search results go in through `bin/jira_signals.py`.
 - **K24** New tables: TODO your rule (for example "indexed id columns, no foreign key constraints").
 - **K25** Only the user deploys to the test environment, staging and production.

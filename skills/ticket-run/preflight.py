@@ -8,8 +8,8 @@ config.example.json from this folder there and fill it in.
 
 Stages (each includes the ones before it in this list only when --stage all):
   start  config, tools, GitHub auth and repo access, commit signing, knowledge files, skills and
-         commands on disk, sprint storage, PROD read replica reachable (SELECT 1)
-  local  Docker daemon, dbmap fetch, disk space                  (before Step 5b)
+         commands on disk, state file, PROD read-only DB reachable (SELECT 1)
+  local  Docker daemon, local DB image, schema source, disk space   (before Step 5b)
   uat    test-environment DB reachable (often needs a VPN, K11)  (before Step 7)
 
 Prints one line per check: PASS, WARN or FAIL, with a fix for each one that is not PASS, then
@@ -28,17 +28,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.expanduser(os.environ.get("TICKET_RUN_CONFIG", "~/.config/ticket-run/config.json"))
 
 DEFAULTS = {
-    "sprint_home": "~/Projects/.sprint",
+    "state_home": "~/.ticket-run",
     "repos_root": "~/Projects",
     "knowledge_dir": "~/.claude/ticket-run",
     "skills_dir": "~/.claude/skills",
     "commands_dir": "~/.claude/commands",
     "github_org": "",
     "integration_branch": "develop",
-    "db": {},
+    "db": {"prod": {"kind": "none"}, "test": {"kind": "none"}, "schema": "none", "local_image": "none"},
     "dbmap": {"repo": "~/Projects/dbmap", "ref": "origin/main"},
     "preflight": {
-        "tools": ["git", "gh", "docker", "jq", "mysql", "curl", "code-review-graph"],
+        "tools": ["git", "gh", "jq", "curl", "code-review-graph"],
         "skills": [],
         "commands": [],
         "require_commit_signing": False,
@@ -54,8 +54,10 @@ CFG = dict(DEFAULTS)
 
 
 def path_of(key):
-    return os.path.expanduser(os.environ.get("SPRINT_HOME") if key == "sprint_home" and os.environ.get("SPRINT_HOME")
-                              else CFG.get(key) or DEFAULTS[key])
+    if key == "state_home":
+        return os.path.expanduser(os.environ.get("SPRINT_HOME") or CFG.get("state_home")
+                                  or CFG.get("sprint_home") or DEFAULTS["state_home"])
+    return os.path.expanduser(CFG.get(key) or DEFAULTS[key])
 
 
 def report(status, name, detail="", fix=""):
@@ -98,14 +100,15 @@ def load_config():
         report("FAIL", "config", f"{CONFIG_PATH}: {e}", "fix the JSON")
         return False
     CFG = {**DEFAULTS, **user, "preflight": {**DEFAULTS["preflight"], **user.get("preflight", {})},
-           "dbmap": {**DEFAULTS["dbmap"], **user.get("dbmap", {})}}
+           "dbmap": {**DEFAULTS["dbmap"], **user.get("dbmap", {})},
+           "db": {**DEFAULTS["db"], **user.get("db", {})}}
     report("PASS", "config", CONFIG_PATH)
     return True
 
 
 def check_start(key, repos):
     pf = CFG["preflight"]
-    sprint_home, repos_root = path_of("sprint_home"), path_of("repos_root")
+    state_home, repos_root = path_of("state_home"), path_of("repos_root")
     org = CFG.get("github_org") or ""
     integration = CFG.get("integration_branch") or "develop"
 
@@ -114,7 +117,14 @@ def check_start(key, repos):
     else:
         report("PASS", "python", sys.version.split()[0])
 
-    for tool in pf["tools"]:
+    tools = list(pf["tools"])
+    if (CFG["db"].get("local_image") or "none") != "none":
+        tools.append("docker")
+    for which in ("prod", "test"):
+        entry = db_entry(which)
+        if entry.get("kind") not in ("none", "mcp", None) and entry.get("how"):
+            tools.append(os.path.basename(entry["how"].split()[0]))
+    for tool in dict.fromkeys(tools):
         path = shutil.which(tool)
         report("PASS" if path else "FAIL", f"tool {tool}", path or "not found", f"install {tool}")
 
@@ -148,23 +158,22 @@ def check_start(key, repos):
         ok = any(os.path.isfile(c) for c in candidates)
         report("PASS" if ok else "FAIL", f"command /{name}", "", f"install {candidates[0]}")
 
-    folder = "devs" if key.startswith("DEV-") else "tickets"
-    path = os.path.join(sprint_home, folder, f"{key}.json")
+    path = os.path.join(state_home, "work", key, "state.json")
     if os.path.isfile(path):
         with open(path) as f:
             t = json.load(f)
         members = t.get("tickets", [key])
-        report("PASS", "sprint storage file", f"{key}: status {t.get('status')}, tickets {', '.join(members)}")
-        for k in members if folder == "devs" else []:
-            ok = os.path.isfile(os.path.join(sprint_home, "tickets", f"{k}.json"))
-            report("PASS" if ok else "FAIL", f"member ticket {k}", "", "the main session must `sprint.py add` it")
+        report("PASS", "state file", f"{key}: status {t.get('status')}, tickets {', '.join(members)}")
+        for k in members if key.startswith("DEV-") else []:
+            ok = os.path.isfile(os.path.join(state_home, "work", k, "state.json"))
+            report("PASS" if ok else "FAIL", f"member ticket {k}", "", "run `sprint.py add` for it")
         repos = repos or t.get("repos") or []
     else:
-        report("FAIL", "sprint storage file", path, "the main session must create it (sprint.py dev-new)")
-    intake_cfg = os.path.join(sprint_home, ".intake", "config.json")
+        report("FAIL", "state file", path, "create it with sprint.py add / dev-new")
+    intake_cfg = os.path.join(state_home, ".intake", "config.json")
     report("PASS" if os.path.isfile(intake_cfg) else "WARN", "ops-intake config", intake_cfg,
-           f"run ops-intake `init` in {sprint_home}")
-    workspace = os.path.join(sprint_home, "work", key)
+           f"run ops-intake `init` in {state_home} (only needed for the search-and-pick flow)")
+    workspace = os.path.join(state_home, "work", key)
     report("PASS" if os.path.isdir(workspace) else "FAIL", "ticket workspace", workspace,
            f"mkdir -p {workspace} (sprint.py launch makes it)")
 
@@ -192,31 +201,54 @@ def check_start(key, repos):
         else:
             report("WARN", f"repo {repo} push access", "github_org not set", "set github_org in the config")
 
-    check_db("prod_replica_defaults_file", "PROD read replica (SELECT 1)", "FAIL",
-             "check the read-only DB defaults file and the network")
+    check_db("prod", "PROD read-only DB (SELECT 1)", "FAIL", "check db.prod in the config and the network")
 
 
-def check_db(cfg_key, name, level, fix):
-    raw = (CFG.get("db") or {}).get(cfg_key)
-    if not raw:
-        report("WARN", name, f"db.{cfg_key} not set in the config", f"set db.{cfg_key} (K7), or ignore if you have no DB")
+def db_entry(which):
+    """db.<which> from the config. Older configs with a MySQL defaults file still work."""
+    db = CFG.get("db") or {}
+    entry = db.get(which)
+    old = {"prod": "prod_replica_defaults_file", "test": "test_env_defaults_file"}[which]
+    if (not entry or entry.get("kind") == "none") and db.get(old):
+        return {"kind": "mysql", "how": f"mysql --defaults-file={db[old]} --connect-timeout=8 -N -e {{sql}}"}
+    return entry or {"kind": "none"}
+
+
+def check_db(which, name, level, fix):
+    entry = db_entry(which)
+    kind = (entry.get("kind") or "none").lower()
+    if kind == "none":
+        report("PASS", name, f"db.{which} kind none: data steps are skipped")
         return
-    path = os.path.expanduser(raw)
-    if not os.path.isfile(path):
-        report(level, name, f"{path} missing", f"add {path} (K7)")
+    if kind == "mcp":
+        report("PASS", name, f"MCP ({entry.get('how')}): the session checks it with the MCP tool")
         return
-    mode = oct(os.stat(path).st_mode & 0o777)
-    if mode != "0o600":
-        report("WARN", f"{os.path.basename(path)} permissions", mode, f"chmod 600 {path}")
-    code, out = run(["mysql", f"--defaults-file={path}", "--connect-timeout=8", "-N", "-e", "SELECT 1"],
-                    timeout=15)
+    how = os.path.expanduser(entry.get("how") or "")
+    if "{sql}" not in how:
+        report(level, name, f"db.{which}.how has no {{sql}}", f"fix db.{which}.how (K7)")
+        return
+    code, out = run(["sh", "-c", how.replace("{sql}", "'SELECT 1'")], timeout=20)
     report("PASS" if code == 0 else level, name, "connected" if code == 0 else first_line(out), fix)
 
 
 def check_local():
+    image = CFG["db"].get("local_image") or "none"
+    schema = CFG["db"].get("schema") or "none"
+    if image == "none":
+        report("PASS", "local stack", "db.local_image none: Step 5b is skipped")
+        return
     code, out = run(["docker", "info", "--format", "{{.ServerVersion}}"])
     report("PASS" if code == 0 else "FAIL", "Docker daemon", out if code == 0 else first_line(out),
            "start Docker")
+    report("PASS", "local DB image", f"{image} · schema from {schema}")
+    if schema == "live":
+        check_db("prod", "schema source: PROD read-only DB", "FAIL", "check db.prod (K7)")
+    if schema != "dbmap":
+        min_gb = CFG["preflight"].get("min_free_gb", 10)
+        free_gb = shutil.disk_usage(HOME).free / 1e9
+        report("PASS" if free_gb >= min_gb else "WARN", "disk free", f"{free_gb:.0f} GB",
+               f"free space: Docker stacks need about {min_gb} GB")
+        return
     dbmap = os.path.expanduser(CFG["dbmap"]["repo"])
     ref = CFG["dbmap"].get("ref") or "origin/main"
     if not os.path.isdir(os.path.join(dbmap, ".git")):
@@ -235,7 +267,7 @@ def check_local():
 
 
 def check_uat():
-    check_db("test_env_defaults_file", "test-environment DB (SELECT 1)", "FAIL",
+    check_db("test", "test-environment DB (SELECT 1)", "FAIL",
              "connect the VPN if your test DB needs it (K11), then run preflight again")
 
 
